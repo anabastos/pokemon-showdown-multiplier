@@ -1,0 +1,81 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const types = require('../lib/type-chart');
+const names = require('../lib/pokemon-name');
+
+test('efetividade: casos básicos', () => {
+  assert.equal(types.effectiveness('fire', ['grass']), 2);
+  assert.equal(types.effectiveness('fire', ['water']), 0.5);
+  assert.equal(types.effectiveness('electric', ['ground']), 0);
+  assert.equal(types.effectiveness('dragon', ['fairy']), 0);
+  assert.equal(types.effectiveness('normal', ['ghost']), 0);
+});
+
+test('efetividade: dobro de tipo empilha', () => {
+  assert.equal(types.effectiveness('fire', ['grass', 'bug']), 4);
+  assert.equal(types.effectiveness('water', ['fire', 'ground']), 4);
+  assert.equal(types.effectiveness('grass', ['water', 'rock']), 4);
+});
+
+test('bestOffense: escolhe o melhor tipo do atacante', () => {
+  const r = types.bestOffense(['fire', 'flying'], ['grass', 'bug']);
+  assert.equal(r.multiplier, 4);
+  assert.equal(r.type, 'fire');
+});
+
+test('bestOffense: imune não vira "melhor" quando existe opção', () => {
+  const r = types.bestOffense(['normal', 'fighting'], ['ghost']);
+  assert.equal(r.multiplier, 0);
+  assert.equal(r.type, 'normal');
+});
+
+test('bestOffense: sem tipos devolve 0 e null', () => {
+  const r = types.bestOffense([], ['grass']);
+  assert.equal(r.multiplier, 0);
+  assert.equal(r.type, null);
+});
+
+test('label formata frações', () => {
+  assert.equal(types.label(0), 'imune');
+  assert.equal(types.label(0.25), '1/4×');
+  assert.equal(types.label(0.5), '½×');
+  assert.equal(types.label(2), '2×');
+});
+
+test('toSlug: nomes especiais', () => {
+  assert.equal(names.toSlug('Mr. Mime'), 'mr-mime');
+  assert.equal(names.toSlug('Nidoran♀'), 'nidoran-f');
+  assert.equal(names.toSlug('Nidoran♂'), 'nidoran-m');
+  assert.equal(names.toSlug("Farfetch'd"), 'farfetchd');
+  assert.equal(names.toSlug('Type: Null'), 'type-null');
+  assert.equal(names.toSlug('Tapu Koko'), 'tapu-koko');
+  assert.equal(names.toSlug('Ho-Oh'), 'ho-oh');
+});
+
+test('toSlug: limpa nível, gênero e pontuação', () => {
+  assert.equal(names.toSlug('Pikachu, L50, M'), 'pikachu');
+  assert.equal(names.toSlug('Garchomp (M)'), 'garchomp');
+  assert.equal(names.toSlug('  Charizard...  '), 'charizard');
+  assert.equal(names.toSlug(''), null);
+});
+
+test('extractPokemon: pega o último "sent out" do oponente', () => {
+  const text = 'Opponent sent out Pikachu!\n...\nOpponent sent out Garchomp!';
+  assert.equal(names.extractPokemon(text, 'opponent'), 'garchomp');
+});
+
+test('extractPokemon: pega o último "Go!" do jogador', () => {
+  const text = 'Go! Charizard\nGo! Blastoise';
+  assert.equal(names.extractPokemon(text, 'trainer'), 'blastoise');
+});
+
+test('extractPokemon: entende linha de protocolo do Showdown', () => {
+  const text = '|switch|p2a: Nidoran♀|Nidoran♀, L50, F|100/100';
+  assert.equal(names.extractPokemon(text, 'opponent'), 'nidoran-f');
+});
+
+test('extractPokemon: sem nada devolve null', () => {
+  assert.equal(names.extractPokemon('nada aqui', 'trainer'), null);
+});

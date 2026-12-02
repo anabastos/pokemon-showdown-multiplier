@@ -1,23 +1,81 @@
-# Pokemon Showdown Multiplier Chrome Extension
+# Pokemon Showdown Multiplier
+
+Extensão de Chrome (MV3) que mostra o **multiplicador de tipo** dos dois Pokémon ativos numa batalha do
+[Pokémon Showdown](https://play.pokemonshowdown.com): quanto o seu ataque rende contra ele e quanto você
+leva do melhor tipo dele.
+
 ### ⚡️🔥👻🏜️🐍💧⚫️🐉🔮⛓️🧚🪲🔘🪨🧊
 
-This Chrome extension enhances your experience on Pokémon Showdown by displaying multipliers for Pokémon during battles. It provides real-time information about the attack and defense multipliers of both your and your opponent's current Pokémon.
+## Instalar
 
-## Features
+**Com script** (macOS/Linux):
 
-- Displays the current Pokémon's attack and defense multipliers for both the player and the opponent.
-- Provides updates during battles to help you make strategic decisions.
+```bash
+curl -fsSL https://raw.githubusercontent.com/anabastos/pokemon-showdown-multiplier/main/install.sh | bash
+```
 
-## Usage
+Windows (PowerShell):
 
-1. Go to Pokémon Showdown.
-2. Begin a battle as usual.
-3. Open the extension and check the attack and defense multipliers for both your Pokémon and your opponent's Pokémon.
+```powershell
+irm https://raw.githubusercontent.com/anabastos/pokemon-showdown-multiplier/main/install.ps1 | iex
+```
 
+O script baixa o zip, deixa a pasta pronta e abre `chrome://extensions`. Faltam 3 cliques (o Chrome
+não permite automatizar): **Modo do desenvolvedor** → **Carregar sem compactação** → escolher a pasta
+que o script mostrou (`~/.pokemon-showdown-multiplier`).
 
-### License
-This project is licensed under the MIT License. See the LICENSE file for details.
+**Na mão** (qualquer navegador Chromium):
 
-### Acknowledgements
-Thanks to the developers of Pokémon Showdown for providing a great platform for Pokémon battles.
-Special thanks to Nintendo for creating the best game ever. Please don't sue me for copyright infringement.
+1. `git clone https://github.com/anabastos/pokemon-showdown-multiplier`
+2. `chrome://extensions` → Modo do desenvolvedor → Carregar sem compactação → pasta do clone
+
+## Usar
+
+1. Abra uma batalha em `play.pokemonshowdown.com`
+2. Clique no ícone da extensão
+3. O popup mostra:
+   - **você** e **oponente** com sprite e tipos
+   - **atacando**: melhor multiplicador dos seus tipos contra os dele
+   - **recebendo**: melhor multiplicador dos tipos dele contra os seus (o dano que você levaria)
+
+Multiplicadores coloridos: verde ≥ 2×, amarelo < 1×, vermelho = imune.
+
+## Como funciona
+
+- `content.js` lê o log da batalha (ou as linhas de protocolo `|switch|`) e descobre os Pokémon ativos.
+- `lib/pokemon-name.js` normaliza o nome pro slug da Pokédex (`Mr. Mime` → `mr-mime`, `Nidoran♀` → `nidoran-f`).
+- `background.js` busca os tipos na [PokéAPI](https://pokeapi.co) e guarda um resumo em cache por 7 dias.
+- `lib/type-chart.js` tem a tabela de efetividade (Gen 6+) e calcula ataque/defesa.
+- `popup.js` só desenha.
+
+## Privacidade
+
+Só há uma requisição de rede: `pokeapi.co`, com o nome do Pokémon. Nada de telemetria, nada do
+Showdown sai do navegador. O histórico da batalha fica só na memória da página.
+
+## Desenvolvimento
+
+```bash
+npm test        # 12 testes (node --test): tabela de tipos, nomes e extração
+```
+
+Estrutura:
+
+```
+manifest.json      MV3, content script só em play.pokemonshowdown.com
+background.js      fetch + cache da PokeAPI
+content.js         leitura da batalha
+popup.html/css/js  interface
+lib/                tipo-chart e nomes (puros, testáveis sem navegador)
+install.sh/.ps1    instaladores
+```
+
+## Limitações
+
+- Depende do texto do log em inglês (`sent out X!`, `Go! X`); o fallback por protocolo cobre o resto.
+- Formas e nomes muito abreviados podem não existir na PokéAPI (o popup mostra o erro).
+- Sem cálculo de stats, itens, habilidades ou dano real — é só efetividade de tipo.
+
+## Licença
+
+MIT. Pokémon é marca da Nintendo/Game Freak; isso é um helper não oficial.

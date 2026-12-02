@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Instalador da extensão Pokemon Showdown Multiplier (Chrome/Edge/Brave).
+# Baixa o zip do GitHub e deixa a pasta pronta; o Chrome só aceita ativar
+# "load unpacked" na mão, então o script faz tudo menos os 2 cliques finais.
+set -euo pipefail
+
+REPO="anabastos/pokemon-showdown-multiplier"
+BRANCH="main"
+DEST="${1:-$HOME/.pokemon-showdown-multiplier}"
+
+need() { command -v "$1" >/dev/null 2>&1 || { echo "preciso de '$1' instalado." >&2; exit 1; }; }
+need curl
+need unzip
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+echo "→ baixando $REPO..."
+curl -fsSL "https://codeload.github.com/$REPO/zip/refs/heads/$BRANCH" -o "$TMP/ext.zip"
+
+echo "→ descompactando em $DEST"
+rm -rf "$DEST"
+mkdir -p "$DEST"
+unzip -q "$TMP/ext.zip" -d "$TMP/src"
+SRC="$(find "$TMP/src" -maxdepth 1 -type d -name 'pokemon-showdown-multiplier-*' | head -1)"
+cp -R "$SRC"/. "$DEST"/
+
+# sanidade: os arquivos que o Chrome precisa
+for f in manifest.json popup.html background.js content.js; do
+  [ -f "$DEST/$f" ] || { echo "faltou $f no pacote" >&2; exit 1; }
+done
+
+cat <<EOF
+
+✅ Extensão pronta em:
+   $DEST
+
+Faltam 2 cliques (o Chrome não permite automatizar):
+  1. abra  chrome://extensions  (ou edge://extensions, brave://extensions)
+  2. ligue o "Modo do desenvolvedor" (canto direito)
+  3. clique em "Carregar sem compactação" e escolha a pasta acima
+
+Depois disso, entre em play.pokemonshowdown.com, comece uma batalha e
+clique no ícone da extensão.
+EOF
+
+# tenta abrir a página de extensões no navegador padrão
+if command -v open >/dev/null 2>&1; then
+  open -a "Google Chrome" "chrome://extensions" 2>/dev/null || true
+elif command -v xdg-open >/dev/null 2>&1; then
+  xdg-open "chrome://extensions" 2>/dev/null || true
+fi

@@ -1,17 +1,26 @@
 <!DOCTYPE html>
-<html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Pokemon Showdown Multipliers</title>
-        <link rel="stylesheet" href="popup.css">
-        <script src="popup.js" defer></script>
-    </head>
-    <body>
-        <div id="container">
-            <div id="trainer"></div>
-            <div id="opponent"></div>
-        </div>
-        <button id="update">Update</button>
-    </body>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pokémon Showdown · Multipliers</title>
+    <link rel="stylesheet" href="popup.css" />
+    <script src="lib/type-chart.js"></script>
+    <script src="popup.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <span class="dot" aria-hidden="true"></span>
+      <h1>matchup</h1>
+      <button id="update" title="Ler a batalha de novo">atualizar</button>
+    </header>
+
+    <main id="container">
+      <section class="card" id="trainer" data-owner="trainer"></section>
+      <div class="vs" aria-hidden="true">vs</div>
+      <section class="card" id="opponent" data-owner="opponent"></section>
+    </main>
+
+    <footer id="status">abra uma batalha e clique em atualizar</footer>
+  </body>
 </html>
