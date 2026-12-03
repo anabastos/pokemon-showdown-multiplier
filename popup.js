@@ -1,60 +1,99 @@
-// Listens to click and sends extractText msg
-document.addEventListener('DOMContentLoaded', function() {
-  const pokeButton = document.getElementById('update');
+/* Popup: mostra os dois Pokémon ativos e o matchup de tipos. */
+'use strict';
 
-  chrome.storage.local.get('opponent', ({ opponent }) => {
-    let opponentView = "";
-    if (opponent.error !== undefined) {
-      opponentView = `<h1>${opponent.error}</h1>`;
-    } else {
-      opponentView = `<h1>Opponent's ${opponent.name}</h1>
-                  <ul id="multiplierList">
-                    <li>
-                      <bold class="attack">Attack:</bold>
-                      testtesttestejsdhakjhdskjahdkjsah
-                    </li>
-                    <li>
-                      <bold class="defense">Defense:</bold>
-                      testtesttestejsdhakjhdskjahdkjsah
-                    </li>
-                  </ul>`;
-    }
+function el(tag, className, text) {
+  var node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
 
-    updatePokemonData(opponentView, "opponent");
+function typeChips(types) {
+  var wrap = el('div', 'types');
+  (types || []).forEach(function (t) { wrap.appendChild(el('span', 'type', t)); });
+  return wrap;
+}
+
+function multClass(mult) {
+  if (mult >= 2) return 'mult good';
+  if (mult === 0) return 'mult bad';
+  if (mult < 1) return 'mult warn';
+  return 'mult';
+}
+
+function row(label, result) {
+  var r = el('div', 'row');
+  r.appendChild(el('span', null, label));
+  var m = el('span', multClass(result.multiplier), PokeTypes.label(result.multiplier));
+  r.appendChild(m);
+  return r;
+}
+
+/** Desenha um card; `other` é o Pokémon do outro lado (pra calcular ataque/defesa). */
+function card(owner, data, other) {
+  var node = document.getElementById(owner);
+  node.innerHTML = '';
+
+  if (!data) {
+    node.className = 'card empty';
+    node.appendChild(el('span', null, 'sem dados ainda'));
+    return;
+  }
+
+  node.className = 'card';
+
+  node.appendChild(el('div', 'who', owner === 'trainer' ? 'você' : 'oponente'));
+
+  if (!data.ok) {
+    node.appendChild(el('div', 'err', data.error || 'não achei esse Pokémon'));
+    if (data.slug) node.appendChild(el('div', 'who', data.slug));
+    return;
+  }
+
+  var poke = el('div', 'poke');
+  if (data.sprite) {
+    var img = document.createElement('img');
+    img.src = data.sprite;
+    img.alt = data.name;
+    poke.appendChild(img);
+  }
+  poke.appendChild(el('div', 'name', data.name));
+  node.appendChild(poke);
+  node.appendChild(typeChips(data.types));
+
+  if (other && other.ok) {
+    var mine = PokeTypes.bestOffense(data.types, other.types);   // eu atacando
+    var theirs = PokeTypes.bestOffense(other.types, data.types); // eu recebendo
+    var rows = el('div', 'rows');
+    rows.appendChild(row('atacando', mine));
+    rows.appendChild(row('recebendo', theirs));
+    node.appendChild(rows);
+  }
+}
+
+function render() {
+  chrome.storage.local.get(['trainer', 'opponent'], function (items) {
+    card('trainer', items.trainer, items.opponent);
+    card('opponent', items.opponent, items.trainer);
+
+    var status = document.getElementById('status');
+    var missing = !items.trainer || !items.opponent;
+    status.textContent = missing
+      ? 'abra uma batalha no Showdown e clique em atualizar'
+      : 'dica: "recebendo" é o dano que você levaria do melhor tipo dele';
+    status.className = missing ? '' : 'hint';
   });
+}
 
-  chrome.storage.local.get('trainer', ({ trainer }) => {
-    let trainerView = "";
-    if (trainer.error) {
-      trainerView = `<h1>${trainer.error}</h1>`;
-    } else {
-      trainerView = `<h1>Trainer's ${trainer.name}</h1>
-                  <ul id="multiplierList">
-                    <li>
-                      <bold class="attack">Attack:</bold>
-                      testtesttestejsdhakjhdskjahdkjsah
-                    </li>
-                    <li>
-                      <bold class="defense">Defense:</bold>
-                      testtesttestejsdhakjhdskjahdkjsah
-                    </li>
-                  </ul>`;
-    }
-
-    updatePokemonData(trainerView, "trainer");
-  });
-
-  pokeButton.addEventListener('click', () => {
+document.addEventListener('DOMContentLoaded', function () {
+  document.getElementById('update').addEventListener('click', function () {
     chrome.runtime.sendMessage({ action: 'loadContents' });
+    setTimeout(render, 900);
   });
-});
 
-// Trigger contents first load
-chrome.tabs.query({ active: true, currentWindow: true }, function(tabs) {
+  render();
+  chrome.storage.onChanged.addListener(render);
+
+  // pede uma leitura assim que abre o popup
   chrome.runtime.sendMessage({ action: 'loadContents' });
 });
-
-function updatePokemonData(view, owner) {
-  const contentDiv = document.getElementById(owner);
-  contentDiv.innerHTML = view;
-}
