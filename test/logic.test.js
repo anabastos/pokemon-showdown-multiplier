@@ -104,3 +104,27 @@ test('slugCandidates: cai da forma pra espécie base', function () {
   assert.deepEqual(names.slugCandidates('pikachu'), ['pikachu']);
   assert.deepEqual(names.slugCandidates(''), []);
 });
+
+test('extractPokemon: protocolo separa os lados (p1 x p2)', function () {
+  var log = [
+    '|switch|p1a: Tusk|Great Tusk, L50, M|100/100',
+    '|switch|p2a: Treads|Iron Treads, L50, N|100/100',
+    'Ana sent out Great Tusk!',
+    'Foe sent out Iron Treads!',
+  ].join('\n');
+  assert.equal(names.extractPokemon(log, 'trainer'), 'great-tusk');
+  assert.equal(names.extractPokemon(log, 'opponent'), 'iron-treads');
+});
+
+test('extractPokemon: texto puro ainda funciona sem protocolo', function () {
+  var log = 'Ana sent out Great Tusk!\nGo! Iron Treads!';
+  assert.equal(names.extractPokemon(log, 'trainer'), 'iron-treads');
+  assert.equal(names.extractPokemon(log, 'opponent'), 'great-tusk');
+});
+
+test('duel: ataque e defesa do candidato contra o oponente', function () {
+  // Great Tusk (ground/fighting) vs Gyarados (water/flying)
+  var d = types.duel(['ground', 'fighting'], ['water', 'flying']);
+  assert.equal(d.out, 0.5); // ground é imune a flying; fighting faz só ½ em flying
+  assert.equal(d.inc, 2); // water faz 2× em ground
+});

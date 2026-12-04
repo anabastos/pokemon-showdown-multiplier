@@ -1,6 +1,6 @@
 {
   "name": "Pokemon Showdown Multiplier",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Mostra o multiplicador de tipo (ataque e defesa) dos Pokémon ativos na batalha do Pokémon Showdown.",
   "manifest_version": 3,
   "permissions": [

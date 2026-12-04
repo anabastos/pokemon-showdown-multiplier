@@ -29,6 +29,18 @@ que o script mostrou (`~/.pokemon-showdown-multiplier`).
 1. `git clone https://github.com/anabastos/pokemon-showdown-multiplier`
 2. `chrome://extensions` → Modo do desenvolvedor → Carregar sem compactação → pasta do clone
 
+## Painel na direita (sempre aberto na batalha)
+
+A extensão não depende mais do popup: durante a batalha aparece um painel fixo na direita com
+
+- **você** e **oponente**: sprite, tipos (com emoji), 💔 fraquezas (2× e 4×), 🛡️ resistências e 🚫 imunes;
+- ⚔️ **atacando** / 💥 **levando**: todos os seus tipos com o multiplicador contra o ativo do oponente;
+- 🔄 atualiza **a cada 3 segundos** enquanto a batalha rolar (e na hora que alguém troca de Pokémon);
+- **janelinha no golpe**: passa o mouse num golpe e aparece "🔥 Fire vs Gengar · 💥 2× — super efetivo";
+  some assim que você tira o mouse (ou seja, quando não está atacando);
+- **menu de troca**: ao abrir o switch, cada Pokémon do seu time aparece com os tipos em emoji e o duelo
+  contra o ativo (⚔️ o que você bate · 💥 o que você leva).
+
 ## Formas com nome diferente na Pokédex
 
 O Showdown chama algumas formas por um nome que **não existe** na PokeAPI
