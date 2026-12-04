@@ -36,16 +36,16 @@ function card(owner, data, other) {
 
   if (!data) {
     node.className = 'card empty';
-    node.appendChild(el('span', null, 'sem dados ainda'));
+    node.appendChild(el('span', null, 'no data yet'));
     return;
   }
 
   node.className = 'card';
 
-  node.appendChild(el('div', 'who', owner === 'trainer' ? 'você' : 'oponente'));
+  node.appendChild(el('div', 'who', owner === 'trainer' ? 'you' : 'opponent'));
 
   if (!data.ok) {
-    node.appendChild(el('div', 'err', data.error || 'não achei esse Pokémon'));
+    node.appendChild(el('div', 'err', data.error || 'could not find that Pokémon'));
     if (data.slug) node.appendChild(el('div', 'who', data.slug));
     return;
   }
@@ -59,7 +59,7 @@ function card(owner, data, other) {
   }
   poke.appendChild(el('div', 'name', data.name));
   if (data.approximate) {
-    poke.appendChild(el('div', 'who', 'forma não encontrada — mostrando a base'));
+    poke.appendChild(el('div', 'who', 'form not found — showing the base')));
   }
   node.appendChild(poke);
   node.appendChild(typeChips(data.types));
@@ -83,7 +83,7 @@ function render() {
     var missing = !items.trainer || !items.opponent;
     status.textContent = missing
       ? 'abra uma batalha no Showdown e clique em atualizar'
-      : 'dica: "recebendo" é o dano que você levaria do melhor tipo dele';
+      : 'tip: "taking" is the damage you would take from their best type';
     status.className = missing ? '' : 'hint';
   });
 }

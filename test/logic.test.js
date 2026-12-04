@@ -38,8 +38,8 @@ test('bestOffense: sem tipos devolve 0 e null', () => {
 });
 
 test('label formata frações', () => {
-  assert.equal(types.label(0), 'imune');
-  assert.equal(types.label(0.25), '1/4×');
+  assert.equal(types.label(0), '0×');
+  assert.equal(types.label(0.25), '¼×');
   assert.equal(types.label(0.5), '½×');
   assert.equal(types.label(2), '2×');
 });

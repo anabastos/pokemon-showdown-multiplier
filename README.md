@@ -1,14 +1,37 @@
 # Pokemon Showdown Multiplier
 
-Extensão de Chrome (MV3) que mostra o **multiplicador de tipo** dos dois Pokémon ativos numa batalha do
-[Pokémon Showdown](https://play.pokemonshowdown.com): quanto o seu ataque rende contra ele e quanto você
-leva do melhor tipo dele.
+A Chrome extension (MV3) that shows the **type matchup** of both active Pokémon in a
+[Pokémon Showdown](https://play.pokemonshowdown.com) battle — what hits you, what you hit, and what you
+resist — in a live panel pinned to the right side of the battle.
 
-### ⚡️🔥👻🏜️🐍💧⚫️🐉🔮⛓️🧚🪲🔘🪨🧊
+⚡️🔥👻🏜️🐍💧⚫️🐉🔮⛓️🧚🪲🔘🪨🧊
 
-## Instalar
+<p align="center">
+  <img src="docs/panel-matchup.png" alt="Panel showing Great Tusk vs Iron Treads, with weaknesses and a move badge" width="360" />
+  <img src="docs/panel-switch.png" alt="Panel showing the team list when the switch menu is open" width="360" />
+</p>
 
-**Com script** (macOS/Linux):
+## What you get
+
+- **Always-on panel on the right** — shows up when a battle starts, hides outside a battle, and has a `×`
+  that remembers your choice.
+- **Refreshes every 3 seconds** — when either side switches, the panel follows within one tick.
+- **Full profile per side**, not just "best move":
+  - 💔 **weak to** (`2×` and `4×`, 4× highlighted),
+  - 🛡️ **resists** (`½×`, `¼×`),
+  - 🚫 **immune** (`0×`),
+  - types with their official colors and emoji.
+- **⚔️ attacking / 💥 taking** — every type you have with its multiplier against the opponent's active
+  Pokémon.
+- **Move badge** — hover a move and a badge sticks to it:
+  `⛰️ GROUND · 2× · 💥 super effective`; it disappears on mouse-out, so it only exists while you are
+  aiming a move.
+- **Switch menu** — when the switch list opens, a *"🔄 your team vs X"* block lists each Pokémon with its
+  types and the duel: `⚔️ what you deal · 💥 what you take`.
+
+## Install
+
+**Script** (macOS/Linux):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/anabastos/pokemon-showdown-multiplier/main/install.sh | bash
@@ -20,88 +43,62 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/anabastos/pokemon-showdown-multiplier/main/install.ps1 | iex
 ```
 
-O script baixa o zip, deixa a pasta pronta e abre `chrome://extensions`. Faltam 3 cliques (o Chrome
-não permite automatizar): **Modo do desenvolvedor** → **Carregar sem compactação** → escolher a pasta
-que o script mostrou (`~/.pokemon-showdown-multiplier`).
+The script downloads the zip, unpacks it and opens `chrome://extensions`. Three clicks remain (Chrome does
+not allow automating them): **Developer mode** → **Load unpacked** → pick the folder the script printed
+(`~/.pokemon-showdown-multiplier`).
 
-**Na mão** (qualquer navegador Chromium):
+**By hand** (any Chromium browser):
 
 1. `git clone https://github.com/anabastos/pokemon-showdown-multiplier`
-2. `chrome://extensions` → Modo do desenvolvedor → Carregar sem compactação → pasta do clone
+2. `chrome://extensions` → Developer mode → Load unpacked → the clone folder
 
-## Painel na direita (sempre aberto na batalha)
+## Usage
 
-A extensão não depende mais do popup: durante a batalha aparece um painel fixo na direita com
+1. Open a battle on `play.pokemonshowdown.com` — the panel appears on the right by itself.
+2. Hover a move to see whether it is effective against the current opponent.
+3. Open the switch menu to compare the rest of your team against the active Pokémon.
 
-- **você** e **oponente**: sprite, tipos (com emoji), 💔 fraquezas (2× e 4×), 🛡️ resistências e 🚫 imunes;
-- ⚔️ **atacando** / 💥 **levando**: todos os seus tipos com o multiplicador contra o ativo do oponente;
-- 🔄 atualiza **a cada 3 segundos** enquanto a batalha rolar (e na hora que alguém troca de Pokémon);
-- **janelinha no golpe**: passa o mouse num golpe e aparece "🔥 Fire vs Gengar · 💥 2× — super efetivo";
-  some assim que você tira o mouse (ou seja, quando não está atacando);
-- **menu de troca**: ao abrir o switch, cada Pokémon do seu time aparece com os tipos em emoji e o duelo
-  contra o ativo (⚔️ o que você bate · 💥 o que você leva).
+The toolbar popup still works as a compact summary (`refresh` re-reads the battle immediately).
 
-## Formas com nome diferente na Pokédex
+## Data sources
 
-O Showdown chama algumas formas por um nome que **não existe** na PokeAPI
-(`Ogerpon-Wellspring`, `Tauros-Paldea-Blaze`, `Indeedee-F`…). A extensão tem um mapa de correção e, se o
-nome exato não existir, tenta a forma base e depois a espécie base — quando cai nesse caso o popup avisa
-*"forma não encontrada — mostrando a base"*.
+- `content.js` reads the battle log (`.battle-log`) and the status bars, so it follows switches and
+  faints; protocol lines (`|switch|p1a: …`) are used when they are present.
+- `lib/pokemon-name.js` normalizes names into Pokédex slugs (`Mr. Mime` → `mr-mime`, `Nidoran♀` →
+  `nidoran-f`) and knows the forms where Showdown and PokéAPI disagree.
+- `background.js` fetches types from [PokéAPI](https://pokeapi.co) and caches each Pokémon for 7 days.
+- `lib/type-chart.js` holds the Gen 6+ effectiveness table and the matchup math.
 
-| Showdown | PokeAPI |
+### Forms the Pokédex names differently
+
+| Showdown | PokéAPI |
 |---|---|
 | `Ogerpon-Wellspring` | `ogerpon-wellspring-mask` |
 | `Tauros-Paldea-Blaze` | `tauros-paldea-blaze-breed` |
 | `Indeedee-F` / `-M` | `indeedee-female` / `indeedee-male` |
 | `Basculegion-F`, `Meowstic-F`, `Oinkologne-F` | `…-female` |
 
-## Usar
+If the exact slug is missing, the extension falls back to the base form and the popup says *"form not
+found — showing the base"*.
 
-1. Abra uma batalha em `play.pokemonshowdown.com`
-2. Clique no ícone da extensão
-3. O popup mostra:
-   - **você** e **oponente** com sprite e tipos
-   - **atacando**: melhor multiplicador dos seus tipos contra os dele
-   - **recebendo**: melhor multiplicador dos tipos dele contra os seus (o dano que você levaria)
-
-Multiplicadores coloridos: verde ≥ 2×, amarelo < 1×, vermelho = imune.
-
-## Como funciona
-
-- `content.js` lê o log da batalha (ou as linhas de protocolo `|switch|`) e descobre os Pokémon ativos.
-- `lib/pokemon-name.js` normaliza o nome pro slug da Pokédex (`Mr. Mime` → `mr-mime`, `Nidoran♀` → `nidoran-f`).
-- `background.js` busca os tipos na [PokéAPI](https://pokeapi.co) e guarda um resumo em cache por 7 dias.
-- `lib/type-chart.js` tem a tabela de efetividade (Gen 6+) e calcula ataque/defesa.
-- `popup.js` só desenha.
-
-## Privacidade
-
-Só há uma requisição de rede: `pokeapi.co`, com o nome do Pokémon. Nada de telemetria, nada do
-Showdown sai do navegador. O histórico da batalha fica só na memória da página.
-
-## Desenvolvimento
+## Development
 
 ```bash
-npm test        # 12 testes (node --test): tabela de tipos, nomes e extração
+npm test          # node --test: 23 tests (type chart, names, forms, duel)
 ```
 
-Estrutura:
+The type chart is checked against PokéAPI itself: all **324 attacker × defender pairs** match
+(`0 divergences`), so the multipliers in the panel are the real ones, not a hand-typed guess.
 
-```
-manifest.json      MV3, content script só em play.pokemonshowdown.com
-background.js      fetch + cache da PokeAPI
-content.js         leitura da batalha
-popup.html/css/js  interface
-lib/                tipo-chart e nomes (puros, testáveis sem navegador)
-install.sh/.ps1    instaladores
-```
+Files:
 
-## Limitações
+- `manifest.json` — MV3 setup (content script on `play.pokemonshowdown.com`, PokeAPI host permission).
+- `content.js` — panel, 3s refresh, move badge, switch-menu block.
+- `popup.{html,css,js}` — compact summary.
+- `lib/` — type chart and name normalization (shared by content script, popup and tests).
+- `test/` — `node --test` suite.
 
-- Depende do texto do log em inglês (`sent out X!`, `Go! X`); o fallback por protocolo cobre o resto.
-- Formas e nomes muito abreviados podem não existir na PokéAPI (o popup mostra o erro).
-- Sem cálculo de stats, itens, habilidades ou dano real — é só efetividade de tipo.
+## Privacy
 
-## Licença
-
-MIT. Pokémon é marca da Nintendo/Game Freak; isso é um helper não oficial.
+One network request only: `pokeapi.co`, with the Pokémon name. No telemetry, nothing from the battle
+leaves the browser — the log stays in the page's memory.

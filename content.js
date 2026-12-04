@@ -1,5 +1,5 @@
-/* Content script: painel fixo na direita com o matchup, atualizando a cada 3s,
-   e uma janelinha no golpe que você está mirando. */
+/* Content script: fixed panel on the right with the matchup, refreshed every 3s,
+   plus a small badge on the move you are aiming at. */
 'use strict';
 
 var POLL_MS = 3000;
@@ -41,10 +41,37 @@ function tooltipPokemon(selector) {
   return match ? PokeNames.toSlug(match[1]) : null;
 }
 
-/* A barra de status do lado mostra o ativo de verdade — melhor fonte quando existe. */
-function statbarPokemon(side) {
-  var el = document.querySelector('.trainer.trainer-' + side + ' .statbar');
+/* ---- descobrir quem é quem no DOM de verdade -------------------------------
+   O cliente usa .trainer-near (você) e .trainer-far (oponente), e os statbars
+   são .statbar.lstatbar / .rstatbar — não existe .trainer-1/.trainer-2. */
+
+function trainerName(side) {
+  var el = document.querySelector('.trainer.trainer-' + side + ' strong');
+  return el && el.textContent ? el.textContent.trim() : null;
+}
+
+function escapeRe(text) {
+  return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** "<nome do jogador> sent out X!" -> slug do X (último que aparecer). */
+function sentOutOf(text, name) {
+  if (!name) return null;
+  var re = new RegExp('(?:^|\\n)\\s*' + escapeRe(name) + '\\s+(?:sent out|enviou)\\s+([^!.\\n]+)!', 'gi');
+  var last = null;
+  var m;
+  while ((m = re.exec(text)) !== null) last = m;
+  return last ? PokeNames.toSlug(last[1]) : null;
+}
+
+/** Nome do Pokémon no tooltip do statbar (quando o cliente já preencheu). */
+function statbarPokemon(which) {
+  var sel = which === 'left'
+    ? '.statbar.lstatbar, .statbar.leftstatbar'
+    : '.statbar.rstatbar, .statbar.rightstatbar';
+  var el = document.querySelector(sel);
   if (!el || !el.getAttribute) return null;
+
   var tip = el.getAttribute('data-tooltip') || '';
   if (!tip) return null;
 
@@ -52,18 +79,32 @@ function statbarPokemon(side) {
   for (var i = 0; i < parts.length; i += 1) {
     var token = parts[i].trim();
     if (!token) continue;
-    if (/^(lv\.?|level|nível)\s*\d+/i.test(token)) continue;
+    if (/^(lv\.?|level)\s*\d+/i.test(token)) continue;
     if (/^[\d\s\/%()]+$/.test(token)) continue;
+    if (/^pokemon\|/i.test(token)) continue;
     var slug = PokeNames.toSlug(token);
-    if (slug) return slug;
+    if (slug && slug.length > 2) return slug;
   }
   return null;
 }
 
 function collect() {
   var text = battleText();
-  var trainer = statbarPokemon(1) || PokeNames.extractPokemon(text, 'trainer');
-  var opponent = statbarPokemon(2) || PokeNames.extractPokemon(text, 'opponent');
+  var near = trainerName('near');
+  var far = trainerName('far');
+
+  // 1) "quem mandou pra fora", com o nome de quem mandou (o mais confiável)
+  var trainer = sentOutOf(text, near);
+  var opponent = sentOutOf(text, far);
+
+  // 2) barra de status (quando o tooltip já está preenchido)
+  if (!trainer) trainer = statbarPokemon('left');
+  if (!opponent) opponent = statbarPokemon('right');
+
+  // 3) protocolo / texto genérico
+  if (!trainer) trainer = PokeNames.extractPokemon(text, 'trainer');
+  if (!opponent) opponent = PokeNames.extractPokemon(text, 'opponent');
+
   return { trainer: trainer, opponent: opponent };
 }
 
@@ -74,78 +115,126 @@ function styleOnce() {
   var style = document.createElement('style');
   style.id = 'psm-style';
   style.textContent = [
-    '#psm-panel{position:fixed;top:72px;right:10px;width:236px;z-index:2147483001;',
-    'font:12px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#e8e8ee;',
-    'background:rgba(18,17,24,.94);border:1px solid #35333f;border-radius:12px;',
-    'box-shadow:0 10px 30px rgba(0,0,0,.45);overflow:hidden}',
+    '#psm-panel{position:fixed;top:64px;right:12px;width:258px;z-index:2147483001;',
+    'font:12px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#eceaf3;',
+    'background:linear-gradient(180deg,rgba(24,22,32,.97),rgba(15,14,20,.97));',
+    'border:1px solid rgba(255,255,255,.09);border-radius:16px;',
+    'box-shadow:0 18px 44px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06);overflow:hidden;',
+    'backdrop-filter:blur(10px);max-height:calc(100vh - 84px);overflow-y:auto;overflow-x:hidden}',
     '#psm-panel.psm-hidden{display:none}',
-    '#psm-head{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid #2b2933}',
-    '#psm-head b{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#9d97b5;flex:1}',
-    '#psm-close{background:none;border:0;color:#7d7791;font-size:15px;cursor:pointer;line-height:1;padding:2px 4px}',
-    '#psm-close:hover{color:#fff}',
-    '.psm-card{padding:9px 10px;border-bottom:1px solid #24222c}',
-    '.psm-who{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7d7791;margin-bottom:4px}',
-    '.psm-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}',
-    '.psm-top img{width:40px;height:40px;image-rendering:pixelated}',
-    '.psm-name{font-weight:600;font-size:13px;text-transform:capitalize}',
-    '.psm-types{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}',
-    '.psm-type{font-size:10px;padding:1px 6px;border-radius:999px;background:#2e2b3a;color:#cfc9df;text-transform:capitalize}',
-    '.psm-line{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:5px}',
-    '.psm-lbl{font-size:10px;color:#7d7791;min-width:56px}',
-    '.psm-chip{font-size:10px;padding:1px 5px;border-radius:5px;background:#2b2933;color:#cdc7db;text-transform:capitalize}',
-    '.psm-chip.weak2{background:rgba(255,92,138,.18);color:#ff93b4}',
-    '.psm-chip.weak4{background:rgba(255,92,138,.35);color:#ffd0de;font-weight:700}',
-    '.psm-chip.resist{background:rgba(149,255,119,.12);color:#a8e88f}',
-    '.psm-chip.immune{background:rgba(140,140,160,.18);color:#b9b4c9}',
-    '#psm-team{padding:8px 10px;border-top:1px solid #24222c;font-size:11px}',
+    '#psm-panel::-webkit-scrollbar{width:8px}',
+    '#psm-panel::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:99px}',
+    '#psm-panel::-webkit-scrollbar-track{background:transparent}',
+    '#psm-head{display:flex;align-items:center;gap:8px;padding:10px 12px 9px;',
+    'background:linear-gradient(90deg,rgba(149,255,119,.12),rgba(255,92,138,.12));',
+    'border-bottom:1px solid rgba(255,255,255,.07)}',
+    '#psm-head b{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#cfc9df;flex:1}',
+    '#psm-close{background:rgba(255,255,255,.06);border:0;color:#b9b4c9;font-size:14px;cursor:pointer;',
+    'line-height:1;width:20px;height:20px;border-radius:6px;padding:0}',
+    '#psm-close:hover{background:rgba(255,255,255,.14);color:#fff}',
+    '.psm-card{padding:11px 12px;border-bottom:1px solid rgba(255,255,255,.05)}',
+    '.psm-who{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#8f89a6;margin-bottom:7px}',
+    '.psm-top{display:flex;align-items:center;gap:9px;margin-bottom:9px}',
+    '.psm-top img{width:44px;height:44px;image-rendering:pixelated;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))}',
+    '.psm-name{font-weight:700;font-size:13px;text-transform:capitalize;letter-spacing:-.01em}',
+    '.psm-types{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}',
+    '.psm-type{font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:6px;text-transform:uppercase;',
+    'letter-spacing:.04em;color:#12111a;text-shadow:none}',
+    '.psm-sec{margin-top:7px}',
+    '.psm-lbl{display:flex;align-items:center;gap:4px;font-size:9.5px;letter-spacing:.1em;',
+    'text-transform:uppercase;color:#8f89a6;margin-bottom:4px}',
+    '.psm-chips{display:flex;gap:4px;flex-wrap:wrap}',
+    '.psm-pill{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;padding:2px 7px 2px 5px;',
+    'border-radius:7px;background:rgba(255,255,255,.05);border-left:3px solid var(--tc,#8a8798);',
+    'color:#d8d3e6;text-transform:capitalize;white-space:nowrap}',
+    '.psm-pill b{font-size:10px;font-weight:800;padding:0 4px;border-radius:4px;background:rgba(255,255,255,.1);color:#fff}',
+    '.psm-pill.weak b{background:rgba(255,92,138,.9);color:#1a0a10}',
+    '.psm-pill.weak4 b{background:#ff3d6e;color:#fff}',
+    '.psm-pill.resist b{background:rgba(149,255,119,.85);color:#0b1a08}',
+    '.psm-pill.immune b{background:rgba(160,160,180,.8);color:#12111a}',
+    '.psm-pill.weak{border-left-color:#ff5c8a}',
+    '.psm-pill.resist{border-left-color:#95ff77}',
+    '.psm-pill.immune{border-left-color:#9d97b5}',
+    '.psm-none{font-size:10.5px;color:#6f6a83}',
+    '#psm-matchup{padding:10px 12px;background:rgba(255,255,255,.02);font-size:11px}',
+    '#psm-matchup .psm-row{display:flex;align-items:flex-start;gap:6px;margin-top:6px}',
+    '#psm-matchup .psm-row:first-child{margin-top:0}',
+    '#psm-matchup .psm-k{font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:#8f89a6;min-width:62px;padding-top:2px}',
+    '#psm-team{padding:10px 12px;border-top:1px solid rgba(255,255,255,.06);font-size:11px}',
     '#psm-team.psm-hidden{display:none}',
-    '#psm-team .psm-team-title{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7d7791;margin-bottom:5px}',
-    '#psm-team .psm-member{display:flex;align-items:center;gap:6px;justify-content:space-between;margin-top:4px}',
-    '#psm-team .psm-member b{font-weight:600;text-transform:capitalize;font-size:11.5px}',
-    '#psm-team .psm-mtypes{color:#8f89a6;font-size:10px;margin-left:2px}',
-    '#psm-team .psm-verdict{font-size:10px;padding:1px 6px;border-radius:999px;white-space:nowrap}',
-    '#psm-team .psm-verdict.good{background:rgba(149,255,119,.15);color:#a8e88f}',
-    '#psm-team .psm-verdict.mid{background:#2b2933;color:#b9b4c9}',
-    '#psm-team .psm-verdict.bad{background:rgba(255,92,138,.18);color:#ff93b4}',
-    '#psm-matchup{padding:9px 10px;background:rgba(255,255,255,.02);font-size:11.5px}',
-    '#psm-matchup .psm-good{color:#a8e88f}',
-    '#psm-matchup .psm-bad{color:#ff93b4}',
-    '#psm-status{padding:6px 10px;font-size:10.5px;color:#7d7791;border-top:1px solid #24222c}',
-    '#psm-badge{position:fixed;z-index:2147483002;pointer-events:none;',
-    'font:600 11.5px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;',
-    'padding:5px 8px;border-radius:7px;background:rgba(18,17,24,.96);border:1px solid #35333f;',
-    'color:#e8e8ee;box-shadow:0 6px 18px rgba(0,0,0,.5);max-width:200px}',
-    '#psm-badge.psm-great{border-color:#95ff77;color:#c7ffb4}',
-    '#psm-badge.psm-good{border-color:#b8e88f;color:#d4f5c2}',
-    '#psm-badge.psm-bad{border-color:#ff5c8a;color:#ffb3c8}',
-    '#psm-badge.psm-immune{border-color:#7d7791;color:#b9b4c9}',
+    '#psm-team .psm-team-title{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:#8f89a6;margin-bottom:6px}',
+    '#psm-team .psm-member{display:flex;align-items:center;gap:6px;justify-content:space-between;margin-top:5px}',
+    '#psm-team .psm-mname{font-weight:600;text-transform:capitalize;font-size:11.5px;flex:1;min-width:0;',
+    'overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '#psm-team .psm-dots{display:inline-flex;gap:2px;margin-left:4px;font-size:10px}',
+    '#psm-team .psm-verdict{font-size:10px;padding:1px 7px;border-radius:999px;white-space:nowrap;font-weight:700}',
+    '#psm-team .psm-verdict.good{background:rgba(149,255,119,.16);color:#b3f39b}',
+    '#psm-team .psm-verdict.mid{background:rgba(255,255,255,.07);color:#b9b4c9}',
+    '#psm-team .psm-verdict.bad{background:rgba(255,92,138,.18);color:#ff9fbc}',
+    '#psm-status{padding:7px 12px;font-size:10px;color:#6f6a83;border-top:1px solid rgba(255,255,255,.05);',
+    'display:flex;justify-content:space-between;gap:6px}',
+    '#psm-badge{position:fixed;z-index:2147483002;pointer-events:none;display:flex;align-items:center;gap:6px;',
+    'font:700 11.5px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;',
+    'padding:6px 9px;border-radius:9px;background:rgba(16,15,21,.97);border:1px solid rgba(255,255,255,.12);',
+    'color:#eceaf3;box-shadow:0 10px 26px rgba(0,0,0,.6)}',
+    '#psm-badge .psm-bmult{font-size:12px;padding:1px 6px;border-radius:5px;background:rgba(255,255,255,.12)}',
+    '#psm-badge.psm-great{border-color:rgba(149,255,119,.65)}',
+    '#psm-badge.psm-great .psm-bmult{background:#95ff77;color:#0b1a08}',
+    '#psm-badge.psm-good{border-color:rgba(184,232,143,.5)}',
+    '#psm-badge.psm-bad{border-color:rgba(255,92,138,.6)}',
+    '#psm-badge.psm-bad .psm-bmult{background:#ff5c8a;color:#1a0a10}',
+    '#psm-badge.psm-immune{border-color:rgba(160,160,180,.5)}',
+    '#psm-badge.psm-immune .psm-bmult{background:#9d97b5;color:#12111a}',
     '#psm-badge.psm-hidden{display:none}'
   ].join('');
   document.head.appendChild(style);
 }
 
-function chip(text, cls) {
+function typePill(type) {
   var el = document.createElement('span');
-  el.className = 'psm-chip ' + (cls || '');
-  el.textContent = text;
+  el.className = 'psm-type';
+  el.style.background = PokeTypes.color(type);
+  el.textContent = PokeTypes.emoji(type) + ' ' + type;
   return el;
 }
 
-function line(label, chips, emptyText) {
+function multPill(entry, tone) {
+  var el = document.createElement('span');
+  el.className = 'psm-pill ' + (tone || '');
+  el.style.setProperty('--tc', PokeTypes.color(entry.type));
+  var t = document.createElement('span');
+  t.textContent = PokeTypes.emoji(entry.type) + ' ' + entry.type;
+  var b = document.createElement('b');
+  b.textContent = entry.multiplier === 0 ? '0×' : PokeTypes.label(entry.multiplier);
+  el.appendChild(t);
+  el.appendChild(b);
+  return el;
+}
+
+function section(label, entries, tone, emptyText) {
   var wrap = document.createElement('div');
-  wrap.className = 'psm-line';
-  var lbl = document.createElement('span');
+  wrap.className = 'psm-sec';
+  var lbl = document.createElement('div');
   lbl.className = 'psm-lbl';
   lbl.textContent = label;
   wrap.appendChild(lbl);
-  if (!chips.length) {
+
+  if (!entries.length) {
     var none = document.createElement('span');
-    none.className = 'psm-chip';
+    none.className = 'psm-none';
     none.textContent = emptyText || '—';
     wrap.appendChild(none);
     return wrap;
   }
-  chips.forEach(function (c) { wrap.appendChild(c); });
+
+  var chips = document.createElement('div');
+  chips.className = 'psm-chips';
+  entries.forEach(function (e) {
+    var t = tone;
+    if (tone === 'weak') t = e.multiplier >= 4 ? 'weak weak4' : 'weak';
+    chips.appendChild(multPill(e, t));
+  });
+  wrap.appendChild(chips);
   return wrap;
 }
 
@@ -162,7 +251,7 @@ function buildPanel() {
   close.id = 'psm-close';
   close.type = 'button';
   close.textContent = '×';
-  close.title = 'esconder o painel';
+  close.title = 'hide panel';
   close.addEventListener('click', function () {
     panel.classList.add('psm-hidden');
     try { chrome.storage.local.set({ panelClosed: true }); } catch (e) { /* noop */ }
@@ -182,7 +271,7 @@ function buildPanel() {
   matchupEl.id = 'psm-matchup';
   statusEl = document.createElement('div');
   statusEl.id = 'psm-status';
-  statusEl.textContent = 'esperando a batalha…';
+  statusEl.textContent = 'waiting for the battle…';
 
   panel.appendChild(head);
   panel.appendChild(trainerBody);
@@ -208,15 +297,14 @@ function renderCard(container, owner, poke) {
   container.textContent = '';
   var who = document.createElement('div');
   who.className = 'psm-who';
-  who.textContent = owner === 'trainer' ? '🧑 você' : '🎯 oponente';
+  who.textContent = owner === 'trainer' ? '🧑 you' : '🎯 opponent';
   container.appendChild(who);
 
   if (!poke || !poke.ok) {
     var msg = document.createElement('div');
-    msg.className = 'psm-name';
+    msg.className = 'psm-none';
     msg.style.fontSize = '12px';
-    msg.style.color = '#7d7791';
-    msg.textContent = poke && poke.error ? poke.error : 'sem dados ainda';
+    msg.textContent = poke && poke.error ? poke.error : 'no data yet';
     container.appendChild(msg);
     return;
   }
@@ -235,31 +323,17 @@ function renderCard(container, owner, poke) {
   name.textContent = poke.name;
   var types = document.createElement('div');
   types.className = 'psm-types';
-  (poke.types || []).forEach(function (t) {
-    var chipEl = document.createElement('span');
-    chipEl.className = 'psm-type';
-    chipEl.textContent = PokeTypes.emoji(t) + ' ' + t;
-    types.appendChild(chipEl);
-  });
+  (poke.types || []).forEach(function (t) { types.appendChild(typePill(t)); });
   info.appendChild(name);
   info.appendChild(types);
   top.appendChild(info);
   container.appendChild(top);
 
   var profile = PokeTypes.defenseProfile(poke.types);
-
-  container.appendChild(line('💔 fraquezas', profile.weak.map(function (w) {
-    return chip(PokeTypes.label(w.multiplier) + ' ' + PokeTypes.emoji(w.type) + ' ' + w.type, w.multiplier >= 4 ? 'weak4' : 'weak2');
-  }), 'nenhuma'));
-
-  container.appendChild(line('🛡️ resiste', profile.resist.map(function (r) {
-    return chip(PokeTypes.label(r.multiplier) + ' ' + PokeTypes.emoji(r.type) + ' ' + r.type, 'resist');
-  }), 'nada'));
-
+  container.appendChild(section('💔 weak to', profile.weak, 'weak', 'none 🎉'));
+  container.appendChild(section('🛡️ resists', profile.resist, 'resist', 'nothing'));
   if (profile.immune.length) {
-    container.appendChild(line('🚫 imune', profile.immune.map(function (i) {
-      return chip(PokeTypes.emoji(i.type) + ' ' + i.type, 'immune');
-    })));
+    container.appendChild(section('🚫 immune', profile.immune, 'immune'));
   }
 }
 
@@ -281,7 +355,7 @@ function nameFromButton(btn) {
     if (!token) continue;
 
     // "Switch to Gyarados" / "Trocar para Gyarados"
-    token = token.replace(/^(switch to|trocar para|switch|trocar)\s+/i, '').trim();
+    token = token.replace(/^(switch to|switch|swap to)\s+/i, '').trim();
     if (!token) continue;
     if (/^[\d\s\/%()]+$/.test(token)) continue;
     if (/^(lv\.?|level)\b/i.test(token)) continue;
@@ -312,7 +386,7 @@ function renderTeam() {
 
   var title = document.createElement('div');
   title.className = 'psm-team-title';
-  title.textContent = '🔄 seu time vs ' + foe.name;
+  title.textContent = '🔄 your team vs ' + foe.name;
   teamEl.appendChild(title);
 
   buttons.forEach(function (btn) {
@@ -323,15 +397,17 @@ function renderTeam() {
     row.className = 'psm-member';
 
     var left = document.createElement('div');
-    var nm = document.createElement('b');
+    left.style.cssText = 'display:flex;align-items:center;min-width:0;flex:1';
+    var nm = document.createElement('span');
+    nm.className = 'psm-mname';
     nm.textContent = slug.replace(/-/g, ' ');
     left.appendChild(nm);
 
     var poke = teamCache[slug];
     if (poke && poke.ok) {
       var mt = document.createElement('span');
-      mt.className = 'psm-mtypes';
-      mt.textContent = ' ' + (poke.types || []).map(function (t) { return PokeTypes.emoji(t); }).join('');
+      mt.className = 'psm-dots';
+      mt.textContent = (poke.types || []).map(function (t) { return PokeTypes.emoji(t); }).join('');
       left.appendChild(mt);
 
       var d = PokeTypes.duel(poke.types, foe.types);
@@ -380,19 +456,24 @@ function renderMatchup() {
   var atk = PokeTypes.offenseProfile(me.types, foe.types);
   var def = PokeTypes.offenseProfile(foe.types, me.types);
 
-  var a = document.createElement('div');
-  a.className = 'psm-good';
-  a.textContent = '⚔️ atacando: ' + atk.map(function (o) {
-    return PokeTypes.emoji(o.type) + ' ' + PokeTypes.label(o.multiplier);
-  }).join(' · ');
-  matchupEl.appendChild(a);
+  function row(icon, label, entries) {
+    var r = document.createElement('div');
+    r.className = 'psm-row';
+    var k = document.createElement('span');
+    k.className = 'psm-k';
+    k.textContent = icon + ' ' + label;
+    var chips = document.createElement('div');
+    chips.className = 'psm-chips';
+    entries.forEach(function (e) {
+      chips.appendChild(multPill(e, e.multiplier > 1 ? 'weak' : e.multiplier < 1 ? 'resist' : ''));
+    });
+    r.appendChild(k);
+    r.appendChild(chips);
+    return r;
+  }
 
-  var d = document.createElement('div');
-  d.className = 'psm-bad';
-  d.textContent = '💥 levando: ' + def.map(function (o) {
-    return PokeTypes.emoji(o.type) + ' ' + PokeTypes.label(o.multiplier);
-  }).join(' · ');
-  matchupEl.appendChild(d);
+  matchupEl.appendChild(row('⚔️', 'attacking', atk));
+  matchupEl.appendChild(row('💥', 'taking', def));
 }
 
 function render() {
@@ -449,8 +530,8 @@ function tick() {
   renderTeam();
   if (statusEl) {
     statusEl.textContent = found.trainer || found.opponent
-      ? '🔄 atualiza a cada 3s · ' + new Date().toLocaleTimeString()
-      : 'sem Pokémon identificado no log ainda';
+      ? '🔄 refreshes every 3s · ' + new Date().toLocaleTimeString()
+      : 'no Pokémon found in the log yet';
   }
 }
 
@@ -490,7 +571,19 @@ function showBadge(target) {
 
   badge.className = 'psm-' + v.tone;
   var icon = v.tone === 'great' ? '💥' : v.tone === 'good' ? '✅' : v.tone === 'bad' ? '🛡️' : v.tone === 'immune' ? '🚫' : '➖';
-  badge.textContent = PokeTypes.emoji(type) + ' ' + type + ' vs ' + foe.name + ' · ' + icon + ' ' + v.text;
+  badge.textContent = '';
+  var tp = document.createElement('span');
+  tp.className = 'psm-type';
+  tp.style.background = PokeTypes.color(type);
+  tp.textContent = PokeTypes.emoji(type) + ' ' + type;
+  var mb = document.createElement('span');
+  mb.className = 'psm-bmult';
+  mb.textContent = PokeTypes.label(mult);
+  var tx = document.createElement('span');
+  tx.textContent = icon + ' ' + String(v.text).replace(/^[^—]*—\s*/, '');
+  badge.appendChild(tp);
+  badge.appendChild(mb);
+  badge.appendChild(tx);
 
   var rect = el.getBoundingClientRect();
   var top = rect.top - 34;
@@ -503,6 +596,11 @@ function showBadge(target) {
 document.addEventListener('mouseover', function (e) {
   if (e.target && e.target.closest) showBadge(e.target);
 }, true);
+
+// mousemove também: se o ponteiro já estava no golpe, o badge aparece igual
+document.addEventListener('mousemove', function (e) {
+  if (e.target && e.target.closest && e.target.closest('[data-move], .movemenu button, .movebutton')) showBadge(e.target);
+}, { passive: true });
 
 document.addEventListener('mouseout', function (e) {
   if (e.target && e.target.closest && e.target.closest('[data-move], .movemenu button, .movebutton')) hideBadge();
