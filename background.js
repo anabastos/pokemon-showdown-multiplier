@@ -1,6 +1,9 @@
 /* Service worker (MV3): busca o Pokémon na PokeAPI, guarda um resumo em cache. */
 'use strict';
 
+// service worker clássico: dá pra puxar a lib de nomes sem bundler
+importScripts('lib/pokemon-name.js');
+
 var CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 dias
 var API = 'https://pokeapi.co/api/v2/pokemon/';
 
@@ -41,15 +44,32 @@ async function getPokemon(slug) {
 
   if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) return cached;
 
-  var response = await fetch(API + encodeURIComponent(slug));
-  if (!response.ok) {
-    if (response.status === 404) {
+  // forma exata -> forma base -> espécie base ("ogerpon-wellspring-mask" -> "ogerpon")
+  var candidates = PokeNames.slugCandidates(slug);
+  var response;
+  var used = slug;
+  var lastStatus = 0;
+
+  for (var i = 0; i < candidates.length; i += 1) {
+    response = await fetch(API + encodeURIComponent(candidates[i]));
+    if (response.ok) {
+      used = candidates[i];
+      break;
+    }
+    lastStatus = response.status;
+    if (response.status !== 404) break;
+  }
+
+  if (!response || !response.ok) {
+    if (lastStatus === 404) {
       throw new Error('"' + slug + '" não existe na Pokédex (o nome pode ter vindo abreviado).');
     }
-    throw new Error('PokeAPI respondeu ' + response.status);
+    throw new Error('PokeAPI respondeu ' + lastStatus);
   }
 
   var data = slim(await response.json());
+  data.query = slug;
+  data.approximate = used !== slug;
   await writeCache(key, data);
   return data;
 }

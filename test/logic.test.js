@@ -79,3 +79,28 @@ test('extractPokemon: entende linha de protocolo do Showdown', () => {
 test('extractPokemon: sem nada devolve null', () => {
   assert.equal(names.extractPokemon('nada aqui', 'trainer'), null);
 });
+
+// --- formas que a PokeAPI nomeia diferente do Showdown ---
+var forms = [
+  ['Ogerpon-Wellspring', 'ogerpon-wellspring-mask'],
+  ['Ogerpon-Hearthflame', 'ogerpon-hearthflame-mask'],
+  ['Tauros-Paldea-Blaze', 'tauros-paldea-blaze-breed'],
+  ['Indeedee-F', 'indeedee-female'],
+  ['Basculegion-F', 'basculegion-female'],
+  ['Meowstic-F', 'meowstic-female'],
+];
+forms.forEach(function (pair) {
+  test('toSlug: forma ' + pair[0], function () {
+    assert.equal(names.toSlug(pair[0]), pair[1]);
+  });
+});
+
+test('slugCandidates: cai da forma pra espécie base', function () {
+  assert.deepEqual(names.slugCandidates('ogerpon-wellspring-mask'), [
+    'ogerpon-wellspring-mask',
+    'ogerpon-wellspring',
+    'ogerpon',
+  ]);
+  assert.deepEqual(names.slugCandidates('pikachu'), ['pikachu']);
+  assert.deepEqual(names.slugCandidates(''), []);
+});

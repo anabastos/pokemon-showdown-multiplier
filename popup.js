@@ -58,6 +58,9 @@ function card(owner, data, other) {
     poke.appendChild(img);
   }
   poke.appendChild(el('div', 'name', data.name));
+  if (data.approximate) {
+    poke.appendChild(el('div', 'who', 'forma não encontrada — mostrando a base'));
+  }
   node.appendChild(poke);
   node.appendChild(typeChips(data.types));
 

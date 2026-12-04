@@ -65,6 +65,7 @@ function request(owner, slug) {
       id: data.id,
       types: data.types,
       sprite: data.sprite,
+      approximate: !!data.approximate,
     });
   });
 }

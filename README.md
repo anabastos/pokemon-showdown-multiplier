@@ -29,6 +29,20 @@ que o script mostrou (`~/.pokemon-showdown-multiplier`).
 1. `git clone https://github.com/anabastos/pokemon-showdown-multiplier`
 2. `chrome://extensions` → Modo do desenvolvedor → Carregar sem compactação → pasta do clone
 
+## Formas com nome diferente na Pokédex
+
+O Showdown chama algumas formas por um nome que **não existe** na PokeAPI
+(`Ogerpon-Wellspring`, `Tauros-Paldea-Blaze`, `Indeedee-F`…). A extensão tem um mapa de correção e, se o
+nome exato não existir, tenta a forma base e depois a espécie base — quando cai nesse caso o popup avisa
+*"forma não encontrada — mostrando a base"*.
+
+| Showdown | PokeAPI |
+|---|---|
+| `Ogerpon-Wellspring` | `ogerpon-wellspring-mask` |
+| `Tauros-Paldea-Blaze` | `tauros-paldea-blaze-breed` |
+| `Indeedee-F` / `-M` | `indeedee-female` / `indeedee-male` |
+| `Basculegion-F`, `Meowstic-F`, `Oinkologne-F` | `…-female` |
+
 ## Usar
 
 1. Abra uma batalha em `play.pokemonshowdown.com`
