@@ -42,6 +42,11 @@ It's super effective!
       <!-- botão de alvo (não é golpe) -->
       <button class="has-tooltip" data-cmd="/move 1 +1" data-tooltip="activepokemon|1|0"><strong>Garchomp</strong></button>
     </div>
+
+    <div class="switchmenu">
+      <button data-tooltip="Switch to Gyarados" data-cmd="/switch 2"><strong>Gyarados</strong></button>
+      <button data-tooltip="Switch to Rotom" data-cmd="/switch 3"><strong>Rotom</strong></button>
+    </div>
   </div>
 
 <script>
@@ -50,11 +55,16 @@ window.chrome = {
   runtime: {
     lastError: null,
     sendMessage: function (msg, cb) {
-      var table = { ninetales: ['fire'], garchomp: ['dragon', 'ground'] };
-      var types = table[msg.pokemonName];
+      var table = {
+        ninetales: { types: ['fire'], sprite: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/38.png' },
+        garchomp: { types: ['dragon', 'ground'], sprite: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/445.png' },
+        gyarados: { types: ['water', 'flying'], sprite: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/130.png' },
+        rotom: { types: ['electric', 'ghost'], sprite: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/479.png' },
+      };
+      var hit = table[msg.pokemonName];
       setTimeout(function () {
-        cb(types
-          ? { ok: true, data: { slug: msg.pokemonName, name: msg.pokemonName, types: types, sprite: null } }
+        cb(hit
+          ? { ok: true, data: { slug: msg.pokemonName, name: msg.pokemonName, types: hit.types, sprite: hit.sprite } }
           : { ok: false, error: 'not in the fixture' });
       }, 0);
     },
