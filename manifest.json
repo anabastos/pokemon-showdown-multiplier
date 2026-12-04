@@ -1,7 +1,7 @@
 {
   "name": "Pokemon Showdown Multiplier",
-  "version": "1.3.0",
-  "description": "Mostra o multiplicador de tipo (ataque e defesa) dos Pokémon ativos na batalha do Pokémon Showdown.",
+  "version": "1.4.0",
+  "description": "Mostra o multiplicador de tipo dos Pokémon ativos e de cada golpe seu (golpe por golpe) contra o Pokémon que está na frente, na batalha do Pokémon Showdown.",
   "manifest_version": 3,
   "permissions": [
     "activeTab",
@@ -35,6 +35,8 @@
       "js": [
         "lib/type-chart.js",
         "lib/pokemon-name.js",
+        "lib/move-table.js",
+        "lib/moves.js",
         "content.js"
       ],
       "run_at": "document_idle"

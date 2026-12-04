@@ -1,8 +1,12 @@
 # Pokemon Showdown Multiplier
 
 A Chrome extension (MV3) that shows the **type matchup** of both active Pokémon in a
-[Pokémon Showdown](https://play.pokemonshowdown.com) battle — what hits you, what you hit, and what you
-resist — in a live panel pinned to the right side of the battle.
+[Pokémon Showdown](https://play.pokemonshowdown.com) battle — and, move by move, **how much each of your
+moves does to the Pokémon in front of you** — in a live panel pinned to the right side of the battle.
+
+Moves have their own type, which is often not the Pokémon's type: a Fire Pokémon can carry a Rock move
+and a Normal Pokémon can carry a Fairy one (Pixilate). The panel reads the Fight menu and rates every
+move against the target instead of guessing from the Pokémon's types.
 
 ⚡️🔥👻🏜️🐍💧⚫️🐉🔮⛓️🧚🪲🔘🪨🧊
 
@@ -21,8 +25,14 @@ resist — in a live panel pinned to the right side of the battle.
   - 🛡️ **resists** (`½×`, `¼×`),
   - 🚫 **immune** (`0×`),
   - types with their official colors and emoji.
-- **⚔️ attacking / 💥 taking** — every type you have with its multiplier against the opponent's active
-  Pokémon.
+- **🎯 your moves vs X** — right under your card, every move in your Fight menu with its type, its base
+  power and the multiplier against the target, sorted by damage (`power × effectiveness × STAB`); the
+  best damaging move gets a `★`. Status moves are listed last, with `—`.
+- **🎬 revealed moves vs you** — the moves the opponent has already shown in the battle log, each with
+  what it would do to your active Pokémon (only the current opponent counts, not everything used in the
+  battle).
+- **💥 taking** — every type the opponent has with its multiplier against you; **⚔️ by type** appears only
+  until the Fight menu has been read.
 - **Move badge** — hover a move and a badge sticks to it:
   `⛰️ GROUND · 2× · 💥 super effective`; it disappears on mouse-out, so it only exists while you are
   aiming a move.
@@ -55,8 +65,10 @@ not allow automating them): **Developer mode** → **Load unpacked** → pick th
 ## Usage
 
 1. Open a battle on `play.pokemonshowdown.com` — the panel appears on the right by itself.
-2. Hover a move to see whether it is effective against the current opponent.
-3. Open the switch menu to compare the rest of your team against the active Pokémon.
+2. On your turn, open **Fight**: the `🎯 your moves vs X` block fills in with the rating of each move and
+   stays up until you switch Pokémon.
+3. Hover a move to see whether it is effective against the current opponent.
+4. Open the switch menu to compare the rest of your team against the active Pokémon.
 
 The toolbar popup still works as a compact summary (`refresh` re-reads the battle immediately).
 
@@ -68,6 +80,11 @@ The toolbar popup still works as a compact summary (`refresh` re-reads the battl
   `nidoran-f`) and knows the forms where Showdown and PokéAPI disagree.
 - `background.js` fetches types from [PokéAPI](https://pokeapi.co) and caches each Pokémon for 7 days.
 - `lib/type-chart.js` holds the Gen 6+ effectiveness table and the matchup math.
+- `lib/move-table.js` is the move list generated from `play.pokemonshowdown.com/data/moves.js`
+  (id → type, base power, category), used to type the moves a foe has revealed.
+- `lib/moves.js` rates moves against the target and parses `used X!` lines from the battle log.
+- Your own moves come from the Fight menu: each `.movebutton` carries `data-tooltip="move|Name|i"` and a
+  `type-*` class, which is the *effective* type (abilities that change type are already applied).
 
 ### Forms the Pokédex names differently
 
@@ -84,8 +101,11 @@ found — showing the base"*.
 ## Development
 
 ```bash
-npm test          # node --test: 23 tests (type chart, names, forms, duel)
+npm test          # node --test: 30 tests (type chart, names, forms, duel, moves, log parsing)
 ```
+
+`test/fixture.html` is a fake battle (trainer bars, log, Fight menu) that loads the extension scripts with
+a stubbed `chrome.*` — open it in a browser to see the panel without going into a battle.
 
 The type chart is checked against PokéAPI itself: all **324 attacker × defender pairs** match
 (`0 divergences`), so the multipliers in the panel are the real ones, not a hand-typed guess.
@@ -95,7 +115,8 @@ Files:
 - `manifest.json` — MV3 setup (content script on `play.pokemonshowdown.com`, PokeAPI host permission).
 - `content.js` — panel, 3s refresh, move badge, switch-menu block.
 - `popup.{html,css,js}` — compact summary.
-- `lib/` — type chart and name normalization (shared by content script, popup and tests).
+- `lib/` — type chart, name normalization, move table and move math (shared by content script, popup
+  and tests).
 - `test/` — `node --test` suite.
 
 ## Privacy

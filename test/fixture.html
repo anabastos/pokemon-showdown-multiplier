@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PSM fixture</title>
+<style>
+  body { margin:0; font:13px/1.4 sans-serif; background:#1c1b22; color:#ddd; }
+  .battle { display:flex; gap:20px; padding:20px; }
+  .battle-log { width:420px; height:320px; overflow:auto; background:#14131a; padding:10px; border-radius:8px; font-family:monospace; font-size:12px; white-space:pre-wrap; }
+  .movemenu { width:320px; display:flex; flex-wrap:wrap; gap:6px; align-content:flex-start; }
+  .movebutton { width:150px; padding:6px; border-radius:8px; border:1px solid #444; background:#2a2833; color:#eee; text-align:left; cursor:pointer; }
+  .movebutton .type { opacity:.8; font-size:10px; text-transform:uppercase; }
+  .movebutton .pp { float:right; font-size:10px; opacity:.6; }
+  .trainer { margin:10px 20px; font-weight:700; }
+</style>
+</head>
+<body>
+  <!-- fixture: imita o DOM de uma batalha do Showdown -->
+  <div class="trainer trainer-near"><strong>Ana</strong></div>
+  <div class="trainer trainer-far"><strong>Foe Trainer</strong></div>
+
+  <div class="battle">
+    <div class="battle-log">Ana sent out Ninetales!
+Foe Trainer sent out Garchomp!
+Go! Ninetales!
+The opposing Garchomp used Stealth Rock!
+Ninetales used Nasty Plot!
+The opposing Garchomp used Earthquake!
+Ninetales used Will-O-Wisp!
+The opposing Garchomp used Dragon Claw!
+Ninetales used Flamethrower!
+It's super effective!
+    </div>
+
+    <div class="movemenu">
+      <button class="movebutton has-tooltip type-fire" data-cmd="/move 1" data-tooltip="move|Flamethrower|0">Flamethrower<br><small class="type">Fire <span class="effectiveness-icon"></span></small> <small class="pp">15/15</small></button>
+      <button class="movebutton has-tooltip type-ice" data-cmd="/move 2" data-tooltip="move|Ice Beam|0">Ice Beam<br><small class="type">Ice <span class="effectiveness-icon"></span></small> <small class="pp">10/10</small></button>
+      <button class="movebutton has-tooltip type-dark" data-cmd="/move 3" data-tooltip="move|Nasty Plot|0">Nasty Plot<br><small class="type">Dark <span class="effectiveness-icon"></span></small> <small class="pp">20/20</small></button>
+      <button class="movebutton has-tooltip type-fairy" data-cmd="/move 4" data-tooltip="move|Hyper Voice|0">Hyper Voice<br><small class="type">Fairy <span class="effectiveness-icon"></span></small> <small class="pp">10/10</small></button>
+      <!-- golpe desabilitado: sem classe type-*, o tipo só aparece no <small> -->
+      <button class="movebutton has-tooltip disabled" data-cmd="/move 5" data-tooltip="move|Solar Beam|0">Solar Beam<br><small class="type">Grass <span class="effectiveness-icon"></span></small> <small class="pp">0/10</small></button>
+      <!-- botão de alvo (não é golpe) -->
+      <button class="has-tooltip" data-cmd="/move 1 +1" data-tooltip="activepokemon|1|0"><strong>Garchomp</strong></button>
+    </div>
+  </div>
+
+<script>
+/* stub do chrome.*: a extensão real roda no content script, aqui só o suficiente */
+window.chrome = {
+  runtime: {
+    lastError: null,
+    sendMessage: function (msg, cb) {
+      var table = { ninetales: ['fire'], garchomp: ['dragon', 'ground'] };
+      var types = table[msg.pokemonName];
+      setTimeout(function () {
+        cb(types
+          ? { ok: true, data: { slug: msg.pokemonName, name: msg.pokemonName, types: types, sprite: null } }
+          : { ok: false, error: 'not in the fixture' });
+      }, 0);
+    },
+    onMessage: { addListener: function () {} },
+  },
+  storage: { local: { get: function (k, cb) { cb({}); }, set: function () {} } },
+};
+</script>
+<script src="../lib/type-chart.js"></script>
+<script src="../lib/pokemon-name.js"></script>
+<script src="../lib/move-table.js"></script>
+<script src="../lib/moves.js"></script>
+<script src="../content.js"></script>
+</body>
+</html>
