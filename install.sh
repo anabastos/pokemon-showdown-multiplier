@@ -5,7 +5,7 @@
 set -euo pipefail
 
 REPO="anabastos/pokemon-showdown-multiplier"
-BRANCH="main"
+BRANCH="${PSM_REF:-main}"   # PSM_REF=algum-branch instala aquele branch (ex.: uma PR)
 DEST="${1:-$HOME/.pokemon-showdown-multiplier}"
 
 need() { command -v "$1" >/dev/null 2>&1 || { echo "preciso de '$1' instalado." >&2; exit 1; }; }
@@ -18,7 +18,7 @@ trap 'rm -rf "$TMP"' EXIT
 echo "→ baixando $REPO..."
 curl -fsSL "https://codeload.github.com/$REPO/zip/refs/heads/$BRANCH" -o "$TMP/ext.zip"
 
-echo "→ descompactando em $DEST"
+echo "→ descompactando em $DEST (ref: $BRANCH)"
 rm -rf "$DEST"
 mkdir -p "$DEST"
 unzip -q "$TMP/ext.zip" -d "$TMP/src"
@@ -30,10 +30,15 @@ for f in manifest.json popup.html background.js content.js; do
   [ -f "$DEST/$f" ] || { echo "faltou $f no pacote" >&2; exit 1; }
 done
 
+VER="$(grep -o '"version"[^,]*' "$DEST/manifest.json" | head -1 | tr -d '\"' | cut -d: -f2 | tr -d ' ')"
+
 cat <<EOF
 
 ✅ Extensão pronta em:
-   $DEST
+   $DEST   (versão $VER · ref $BRANCH)
+
+⚠️  Se você já tinha a extensão instalada, clique em ↻ (Reload) no card dela
+    em chrome://extensions — senão o Chrome continua rodando o código antigo.
 
 Faltam 2 cliques (o Chrome não permite automatizar):
   1. abra  chrome://extensions  (ou edge://extensions, brave://extensions)

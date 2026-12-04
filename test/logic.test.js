@@ -38,8 +38,8 @@ test('bestOffense: sem tipos devolve 0 e null', () => {
 });
 
 test('label formata frações', () => {
-  assert.equal(types.label(0), 'imune');
-  assert.equal(types.label(0.25), '1/4×');
+  assert.equal(types.label(0), '0×');
+  assert.equal(types.label(0.25), '¼×');
   assert.equal(types.label(0.5), '½×');
   assert.equal(types.label(2), '2×');
 });
@@ -127,4 +127,73 @@ test('duel: ataque e defesa do candidato contra o oponente', function () {
   var d = types.duel(['ground', 'fighting'], ['water', 'flying']);
   assert.equal(d.out, 0.5); // ground é imune a flying; fighting faz só ½ em flying
   assert.equal(d.inc, 2); // water faz 2× em ground
+});
+
+/* ---------------------------------------------------------------- golpes */
+
+const moves = require('../lib/moves');
+
+test('toMoveId: igual ao id do Showdown', () => {
+  assert.equal(moves.toMoveId("King's Shield"), 'kingsshield');
+  assert.equal(moves.toMoveId('10,000,000 Volt Thunderbolt'), '10000000voltthunderbolt');
+  assert.equal(moves.toMoveId('Will-O-Wisp'), 'willowisp');
+});
+
+test('move: tipo, poder e categoria da tabela', () => {
+  assert.deepEqual(moves.move('Earthquake'), {
+    id: 'earthquake', name: 'Earthquake', type: 'ground', power: 100, category: 'physical',
+  });
+  assert.equal(moves.move('Will-O-Wisp').category, 'status');
+  assert.equal(moves.move('Nope Not A Move'), null);
+});
+
+test('overrideType: habilidade troca o tipo (Pixilate etc.)', () => {
+  const m = moves.overrideType(moves.move('Hyper Voice'), 'fairy');
+  assert.equal(m.type, 'fairy');
+  assert.equal(m.power, 90);
+});
+
+test('rateAll: melhor golpe primeiro, status por último', () => {
+  const list = ['Swords Dance', 'Tackle', 'Flamethrower'].map(moves.move);
+  const rated = moves.rateAll(list, ['grass'], ['fire'], types);
+  assert.deepEqual(rated.map((r) => r.id), ['flamethrower', 'tackle', 'swordsdance']);
+  assert.equal(rated[0].multiplier, 2);
+  assert.equal(rated[0].stab, true);
+  assert.equal(rated[0].score, 270); // 90 * 2 * 1.5
+  assert.equal(rated[2].category, 'status');
+});
+
+test('rateAll: imune fica com multiplicador 0', () => {
+  const rated = moves.rateAll([moves.move('Earthquake')], ['flying'], [], types);
+  assert.equal(rated[0].multiplier, 0);
+  assert.equal(rated[0].score, 0);
+});
+
+test('revealed: separa o que é seu do que é do oponente', () => {
+  const log = [
+    'Garchomp used Swords Dance!',
+    'The opposing Ninetales used Will-O-Wisp!',
+    'The opposing Ninetales used Nasty Plot!',
+  ].join('\n');
+  assert.deepEqual(moves.revealed(log, 'opponent').map((m) => m.id), ['willowisp', 'nastyplot']);
+  assert.deepEqual(moves.revealed(log, 'trainer').map((m) => m.id), ['swordsdance']);
+});
+
+test('revealed: não repete golpe e ignora linha sem golpe', () => {
+  const log = [
+    'The opposing Garchomp used Earthquake!',
+    'The opposing Garchomp used Earthquake!',
+    'The opposing Garchomp used Protect!',
+    'Garchomp is confused!',
+  ].join('\n');
+  assert.deepEqual(moves.revealed(log, 'opponent').map((m) => m.id), ['earthquake', 'protect']);
+});
+
+test('revealed: aceita log cru de protocolo', () => {
+  const log = [
+    '|move|p2a: Garchomp|Earthquake|p1a: Ninetales',
+    '|move|p1a: Ninetales|Flamethrower|p2a: Garchomp',
+  ].join('\n');
+  assert.deepEqual(moves.revealed(log, 'opponent').map((m) => m.id), ['earthquake']);
+  assert.deepEqual(moves.revealed(log, 'trainer').map((m) => m.id), ['flamethrower']);
 });

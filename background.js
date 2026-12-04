@@ -62,9 +62,9 @@ async function getPokemon(slug) {
 
   if (!response || !response.ok) {
     if (lastStatus === 404) {
-      throw new Error('"' + slug + '" não existe na Pokédex (o nome pode ter vindo abreviado).');
+      throw new Error('"' + slug + '" is not in the Pokédex (the name may be abbreviated).');
     }
-    throw new Error('PokeAPI respondeu ' + lastStatus);
+    throw new Error('PokeAPI answered ' + lastStatus);
   }
 
   var data = slim(await response.json());
@@ -92,7 +92,7 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
     var owner = message.pokemonOwner === 'opponent' ? 'opponent' : 'trainer';
 
     if (!message.pokemonName) {
-      sendResponse({ owner: owner, ok: false, error: 'Nenhum Pokémon encontrado na tela ainda.' });
+      sendResponse({ owner: owner, ok: false, error: 'No Pokémon on screen yet.' });
       return false;
     }
 

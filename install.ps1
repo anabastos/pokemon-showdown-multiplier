@@ -8,7 +8,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repo = "anabastos/pokemon-showdown-multiplier"
-$branch = "main"
+$branch = if ($env:PSM_REF) { $env:PSM_REF } else { "main" }  # PSM_REF=branch instala aquela ref
 
 $tmp = Join-Path $env:TEMP ("psm-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $tmp | Out-Null
