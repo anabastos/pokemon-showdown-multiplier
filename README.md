@@ -11,8 +11,7 @@ move against the target instead of guessing from the Pokémon's types.
 ⚡️🔥👻🏜️🐍💧⚫️🐉🔮⛓️🧚🪲🔘🪨🧊
 
 <p align="center">
-  <img src="docs/panel-matchup.png" alt="Panel showing Great Tusk vs Iron Treads, with weaknesses and a move badge" width="360" />
-  <img src="docs/panel-switch.png" alt="Panel showing the team list when the switch menu is open" width="360" />
+  <img src="docs/panel-matchup.png" alt="Panel showing Ninetales vs Garchomp: weaknesses, resists, every move rated and the revealed moves of the opponent" width="380" />
 </p>
 
 ## What you get

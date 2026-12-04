@@ -1,6 +1,6 @@
 {
   "name": "Pokemon Showdown Multiplier",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Mostra o multiplicador de tipo dos Pokémon ativos e de cada golpe seu (golpe por golpe) contra o Pokémon que está na frente, na batalha do Pokémon Showdown.",
   "manifest_version": 3,
   "permissions": [
