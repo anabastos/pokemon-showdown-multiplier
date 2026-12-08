@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pokemon Showdown Multiplier · extensão de matchup</title>
+  <meta name="description" content="Extensão de Chrome que mostra em tempo real o multiplicador de tipo dos dois Pokémon ativos e quanto cada golpe seu faz no Pokémon da frente, direto na batalha do Pokémon Showdown." />
+  <meta name="theme-color" content="#08090b" />
+  <link rel="canonical" href="https://anabastos.github.io/pokemon-showdown-multiplier/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Pokemon Showdown Multiplier · extensão de matchup" />
+  <meta property="og:description" content="Mostra fraquezas e quanto cada golpe seu faz no Pokémon da frente, em tempo real na batalha do Pokémon Showdown." />
+  <meta property="og:url" content="https://anabastos.github.io/pokemon-showdown-multiplier/" />
+  <meta property="og:image" content="https://anabastos.github.io/pokemon-showdown-multiplier/panel-matchup.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="icon128.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #08090b;
+      --panel: #101215;
+      --panel-2: #15181c;
+      --line: #24282d;
+      --ink: #ededed;
+      --ink-2: #9aa3ad;
+      --ink-3: #6d757e;
+      --brand: #95ff77;
+      --pink: #ff5c8a;
+      --cyan: #5ce1ff;
+      --amber: #ffcf5c;
+      --display: "Sora", sans-serif;
+      --body: "Inter", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse 60% 45% at 78% -8%, rgba(149, 255, 119, .13), transparent 70%),
+        radial-gradient(ellipse 50% 40% at 8% 4%, rgba(92, 225, 255, .08), transparent 70%),
+        var(--bg);
+      color: var(--ink);
+      font-family: var(--body);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    a { color: var(--brand); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code { font-family: var(--mono); font-size: .92em; }
+
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+    header.nav {
+      position: sticky; top: 0; z-index: 20;
+      backdrop-filter: blur(12px);
+      background: rgba(8, 9, 11, .76);
+      border-bottom: 1px solid var(--line);
+    }
+    header.nav .wrap { display: flex; align-items: center; gap: 18px; height: 58px; }
+    .brand { font-family: var(--display); font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
+    header.nav nav { margin-left: auto; display: flex; gap: 18px; font-size: 13px; }
+    header.nav nav a { color: var(--ink-2); }
+    header.nav nav a:hover { color: var(--brand); text-decoration: none; }
+
+    .hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+      gap: 42px; align-items: center; padding: 64px 0 46px; }
+    .eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: .18em;
+      text-transform: uppercase; color: var(--brand); display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .eyebrow::before { content: ""; width: 22px; height: 1px; background: var(--brand); }
+
+    h1 { font-family: var(--display); font-weight: 800; letter-spacing: -.035em;
+      font-size: clamp(32px, 4.6vw, 50px); line-height: 1.05; margin: 0 0 18px; }
+    h1 em { font-style: normal; color: var(--brand); }
+
+    .lead { font-size: 16.5px; color: var(--ink-2); max-width: 46ch; margin: 0 0 26px; }
+    .lead b { color: var(--ink); font-weight: 600; }
+
+    .cta-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn { display: inline-flex; align-items: center; gap: 9px; font-size: 14.5px; font-weight: 600;
+      padding: 13px 20px; border-radius: 12px; border: 1px solid var(--line); color: var(--ink);
+      background: transparent; text-decoration: none; transition: .18s; cursor: pointer; font-family: var(--body); }
+    .btn:hover { border-color: var(--brand); color: var(--brand); transform: translateY(-1px); text-decoration: none; }
+    .btn.primary { background: var(--brand); border-color: var(--brand); color: #07120a; }
+    .btn.primary:hover { background: #a9ff90; color: #07120a; box-shadow: 0 12px 34px -16px rgba(149, 255, 119, .9); }
+    .btn .arrow { transition: transform .18s; }
+    .btn:hover .arrow { transform: translateX(3px); }
+
+    .tiny { font-size: 12.5px; color: var(--ink-3); margin: 14px 0 0; }
+
+    .shot { margin: 0; border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+      background: #0b0d10; box-shadow: 0 40px 90px -50px #000; max-height: 560px; }
+    .shot img { display: block; width: 100%; height: 560px; object-fit: cover; object-position: top center; }
+    .shot figcaption { font-family: var(--mono); font-size: 11px; color: var(--ink-3);
+      padding: 10px 14px; border-top: 1px solid var(--line); }
+
+    section { padding: 30px 0 10px; border-top: 1px solid var(--line); }
+    section[id] { scroll-margin-top: 74px; }
+    h2 { font-family: var(--display); font-size: 22px; letter-spacing: -.02em; margin: 8px 0 14px; }
+    h2 span { font-family: var(--mono); font-size: 11px; letter-spacing: .14em;
+      text-transform: uppercase; color: var(--ink-3); margin-left: 10px; }
+
+    .warn { border: 1px solid rgba(255, 207, 92, .35); background: rgba(255, 207, 92, .07);
+      color: #f4d99a; border-radius: 12px; padding: 12px 14px; font-size: 13.5px; margin: 0 0 18px; }
+    .warn b { color: var(--amber); }
+
+    .tabs { display: inline-flex; gap: 6px; margin-bottom: 10px; }
+    .tab { font-family: var(--mono); font-size: 11.5px; padding: 6px 12px; border-radius: 999px;
+      border: 1px solid var(--line); background: transparent; color: var(--ink-2); cursor: pointer; }
+    .tab.on { border-color: var(--brand); color: var(--brand); background: rgba(149, 255, 119, .08); }
+
+    .cmd { display: flex; align-items: center; gap: 12px; background: var(--panel);
+      border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+    .cmd code { flex: 1 1 auto; min-width: 0; overflow-x: auto; white-space: nowrap;
+      font-size: 12.5px; color: var(--ink); }
+    .cmd .copy { flex: 0 0 auto; font-family: var(--mono); font-size: 11px; letter-spacing: .08em;
+      text-transform: uppercase; background: transparent; border: 1px solid var(--line);
+      color: var(--ink-2); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+    .cmd .copy:hover { border-color: var(--brand); color: var(--brand); }
+    .hide { display: none !important; }
+
+    ol.steps { margin: 6px 0 0; padding-left: 20px; color: var(--ink-2); font-size: 14.5px; }
+    ol.steps li { margin-bottom: 8px; }
+    ol.steps b { color: var(--ink); }
+    kbd { font-family: var(--mono); font-size: 11.5px; background: var(--panel-2);
+      border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px; color: var(--ink); }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+    .card h3 { font-family: var(--display); font-size: 15px; margin: 0 0 6px; letter-spacing: -.01em; }
+    .card p { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+    .card .ico { font-size: 18px; display: block; margin-bottom: 8px; }
+
+    .perms ul { margin: 0; padding-left: 20px; color: var(--ink-2); font-size: 14px; }
+    .perms li { margin-bottom: 6px; }
+    .perms code { color: var(--pink); }
+
+    footer.site { border-top: 1px solid var(--line); margin-top: 40px; padding: 26px 0 40px;
+      color: var(--ink-3); font-size: 12.5px; }
+    footer.site .wrap { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; }
+
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; gap: 26px; padding-top: 40px; }
+      .shot { order: 2; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .btn, .btn .arrow { transition: none; }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="nav">
+    <div class="wrap">
+      <a class="brand" href="https://portellolabs.co/">Portello Labs</a>
+      <nav>
+        <a href="https://portellolabs.co/projetos">projetos</a>
+        <a href="https://github.com/anabastos/pokemon-showdown-multiplier" target="_blank" rel="noopener">github →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">extensão chrome · mv3 · grátis</div>
+        <h1>O multiplicador de tipo, <em>na hora da escolha</em>.</h1>
+        <p class="lead">
+          Mostra fraquezas, resistências e <b>quanto cada golpe seu faz</b> no Pokémon que está na frente —
+          em tempo real, dentro da batalha do Pokémon Showdown.
+        </p>
+        <div class="cta-row">
+          <a class="btn primary" id="installBtn" href="#instalar">+ adicionar ao chrome</a>
+          <a class="btn" href="https://github.com/anabastos/pokemon-showdown-multiplier" target="_blank" rel="noopener">ver no github <span class="arrow">→</span></a>
+        </div>
+        <p class="tiny">versão 1.5.0 · Chrome, Edge, Brave e Opera · sem conta, sem analytics</p>
+      </div>
+
+      <figure class="shot">
+        <img src="panel-matchup.png" alt="Painel da extensão mostrando Ninetales contra Garchomp: fraquezas, resistências, cada golpe com seu multiplicador e os golpes já revelados do oponente." width="760" height="900" loading="eager" />
+        <figcaption>painel na batalha · ninetales × garchomp</figcaption>
+      </figure>
+    </section>
+
+    <section id="instalar">
+      <h2>instalar <span id="installHint">3 passos</span></h2>
+      <p class="warn" id="storeNote">
+        Ainda não está publicada na <b>Chrome Web Store</b> — e o Chrome não deixa um site instalar extensão
+        sozinho (o <code>chrome.webstore.install()</code> foi removido em 2018). Enquanto isso, são 3 passos:
+      </p>
+
+      <div class="tabs" role="tablist">
+        <button class="tab on" data-os="unix" role="tab" aria-selected="true">macOS / Linux</button>
+        <button class="tab" data-os="win" role="tab" aria-selected="false">Windows</button>
+      </div>
+
+      <div class="cmd" data-os="unix">
+        <code id="c-unix">curl -fsSL https://raw.githubusercontent.com/anabastos/pokemon-showdown-multiplier/main/install.sh | bash</code>
+        <button class="copy" data-copy="c-unix" type="button">copiar</button>
+      </div>
+      <div class="cmd hide" data-os="win">
+        <code id="c-win">irm https://raw.githubusercontent.com/anabastos/pokemon-showdown-multiplier/main/install.ps1 | iex</code>
+        <button class="copy" data-copy="c-win" type="button">copiar</button>
+      </div>
+
+      <ol class="steps">
+        <li>Rode o comando — ele baixa, descompacta e abre <code>chrome://extensions</code>.</li>
+        <li>Ligue o <b>modo do desenvolvedor</b> (canto superior direito).</li>
+        <li>Clique em <b>carregar sem compactação</b> e escolha a pasta que o script mostrou.</li>
+      </ol>
+      <p class="tiny">
+        Prefere na mão? Baixe o <a href="https://github.com/anabastos/pokemon-showdown-multiplier/archive/refs/heads/main.zip">.zip</a>
+        e carregue a pasta. Depois é só abrir <a href="https://play.pokemonshowdown.com" target="_blank" rel="noopener">play.pokemonshowdown.com</a>.
+      </p>
+    </section>
+
+    <section>
+      <h2>o que você vê na batalha <span>no painel da direita</span></h2>
+      <div class="grid">
+        <div class="card">
+          <span class="ico">💔</span>
+          <h3>fraquezas, resiste, imune</h3>
+          <p>×4 e ×2 destacados, ×½ e ×¼ nos resists, 0× no que não encosta — com as cores oficiais de cada tipo.</p>
+        </div>
+        <div class="card">
+          <span class="ico">🎯</span>
+          <h3>seus golpes vs o alvo</h3>
+          <p>Cada golpe do menu de luta com tipo, poder e multiplicador contra o Pokémon da frente, ordenado por dano. O melhor ganha ★.</p>
+        </div>
+        <div class="card">
+          <span class="ico">🎬</span>
+          <h3>golpes revelados do oponente</h3>
+          <p>O que ele já mostrou no log e o que isso faria em você — só o oponente atual, não a batalha inteira.</p>
+        </div>
+        <div class="card">
+          <span class="ico">🔄</span>
+          <h3>na hora de trocar</h3>
+          <p>Abriu o time? Uma lista mostra, por Pokémon, o que você dá e o que você leva contra o alvo.</p>
+        </div>
+        <div class="card">
+          <span class="ico">⚡</span>
+          <h3>atualiza sozinho</h3>
+          <p>Troca de qualquer lado? O painel acompanha em até 3 segundos. E ele lembra se você fechou com ×.</p>
+        </div>
+        <div class="card">
+          <span class="ico">⛰️</span>
+          <h3>badge no golpe</h3>
+          <p>Passe o mouse num golpe: <code>⛰️ GROUND · 2× · 💥 super effective</code> cola no golpe enquanto você mira.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="perms">
+      <h2>permissões <span>e por que cada uma existe</span></h2>
+      <ul>
+        <li><code>activeTab</code> — só age quando você abre a extensão; nada de ler aba por aí.</li>
+        <li><code>storage</code> — guarda se o painel está aberto e suas preferências.</li>
+        <li><code>https://pokeapi.co</code> — busca tipos e golpes. É a única chamada externa.</li>
+      </ul>
+      <p class="tiny">Sem conta, sem telemetria, sem servidor próprio. O código é aberto no GitHub.</p>
+    </section>
+  </main>
+
+  <footer class="site">
+    <div class="wrap">
+      <span>feito por Ana Luiza Portello Bastos · <a href="https://portellolabs.co/projetos">outros projetos</a></span>
+      <span><a href="https://github.com/anabastos/pokemon-showdown-multiplier" target="_blank" rel="noopener">código no github</a> · <a href="https://portellolabs.co/">portellolabs.co</a></span>
+    </div>
+  </footer>
+
+  <script>
+    // Quando a extensão for publicada, cole a URL da Chrome Web Store aqui:
+    // o botão vira um link direto e o aviso amarelo desaparece.
+    const STORE_URL = '';
+
+    (function () {
+      const btn = document.getElementById('installBtn');
+      const note = document.getElementById('storeNote');
+      const hint = document.getElementById('installHint');
+
+      if (STORE_URL) {
+        btn.href = STORE_URL;
+        btn.target = '_blank';
+        btn.rel = 'noopener';
+        btn.textContent = '+ adicionar ao chrome';
+        btn.classList.add('store');
+        note.remove();
+        hint.textContent = '1 clique';
+      }
+
+      // abas macOS/Linux ↔ Windows
+      document.querySelectorAll('.tab[data-os]').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const os = tab.dataset.os;
+          document.querySelectorAll('.tab[data-os]').forEach((t) => {
+            const on = t === tab;
+            t.classList.toggle('on', on);
+            t.setAttribute('aria-selected', String(on));
+          });
+          document.querySelectorAll('.cmd[data-os]').forEach((cmd) => {
+            cmd.classList.toggle('hide', cmd.dataset.os !== os);
+          });
+        });
+      });
+
+      // copiar comando
+      document.querySelectorAll('.copy[data-copy]').forEach((copy) => {
+        copy.addEventListener('click', async () => {
+          const target = document.getElementById(copy.dataset.copy);
+          if (!target) return;
+          const text = target.textContent.trim();
+          try {
+            await navigator.clipboard.writeText(text);
+            copy.textContent = 'copiado ✓';
+          } catch (err) {
+            const range = document.createRange();
+            range.selectNodeContents(target);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+            copy.textContent = 'selecione e copie';
+          }
+          setTimeout(() => { copy.textContent = 'copiar'; }, 2200);
+        });
+      });
+    })();
+  </script>
+</body>
+
+</html>

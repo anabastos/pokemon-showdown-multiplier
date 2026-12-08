@@ -10,6 +10,9 @@ move against the target instead of guessing from the Pokémon's types.
 
 ⚡️🔥👻🏜️🐍💧⚫️🐉🔮⛓️🧚🪲🔘🪨🧊
 
+**Site da extensão: https://anabastos.github.io/pokemon-showdown-multiplier/** — instalação, o que o painel
+mostra e as permissões explicadas.
+
 <p align="center">
   <img src="docs/panel-matchup.png" alt="Panel showing Ninetales vs Garchomp: weaknesses, resists, every move rated and the revealed moves of the opponent" width="380" />
 </p>
