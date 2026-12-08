@@ -10,7 +10,7 @@ move against the target instead of guessing from the Pokémon's types.
 
 ⚡️🔥👻🏜️🐍💧⚫️🐉🔮⛓️🧚🪲🔘🪨🧊
 
-**Site da extensão: https://anabastos.github.io/pokemon-showdown-multiplier/** — instalação, o que o painel
+**Site da extensão: https://anabastos.me/pokemon-showdown-multiplier/** — instalação, o que o painel
 mostra e as permissões explicadas.
 
 <p align="center">
