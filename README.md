@@ -21,7 +21,10 @@ mostra e as permissões explicadas.
 
 - **Always-on panel on the right** — shows up when a battle starts, hides outside a battle, and has a `×`
   that remembers your choice.
-- **Refreshes every 3 seconds** — when either side switches, the panel follows within one tick.
+- **Follows the battle instantly** — a MutationObserver on the battle log re-reads the moment either side
+  switches (the 3s poll is only a safety net), and a failed PokéAPI lookup is retried instead of leaving
+  the card empty for the rest of the battle.
+- **⚡ Speed** — base Speed of both actives with who moves first and by how much (`you 100 · foe 91 · you +9`).
 - **Full profile per side**, not just "best move":
   - 💔 **weak to** (`2×` and `4×`, 4× highlighted),
   - 🛡️ **resists** (`½×`, `¼×`),
@@ -38,8 +41,11 @@ mostra e as permissões explicadas.
 - **Move badge** — hover a move and a badge sticks to it:
   `⛰️ GROUND · 2× · 💥 super effective`; it disappears on mouse-out, so it only exists while you are
   aiming a move.
-- **Switch menu** — when the switch list opens, a *"🔄 your team vs X"* block lists each Pokémon with its
-  types and the duel: `⚔️ what you deal · 💥 what you take`.
+- **Switch menu** — when the switch list opens, a *"switch options · vs X"* block (right below the two
+  Pokémon cards) lists every bench Pokémon with its types, its **base Speed** (green when it beats the
+  target, pink when it doesn't), the type duel (`→ deal · ← take`) and a green edge on the best matchup.
+  Click a row to expand it: the four moves **it** knows, each rated against the target (movesets are
+  remembered from every time that Pokémon was on the field — an unseen one shows *moves unknown*).
 
 ## Install
 

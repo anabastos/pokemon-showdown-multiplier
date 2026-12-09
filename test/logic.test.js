@@ -197,3 +197,21 @@ test('revealed: aceita log cru de protocolo', () => {
   assert.deepEqual(moves.revealed(log, 'opponent').map((m) => m.id), ['earthquake']);
   assert.deepEqual(moves.revealed(log, 'trainer').map((m) => m.id), ['flamethrower']);
 });
+
+test('speedEdge: quem é mais rápido e por quanto', () => {
+  const fast = types.speedEdge(121, 95);
+  assert.equal(fast.faster, 'mine');
+  assert.equal(fast.delta, 26);
+
+  const slow = types.speedEdge(60, 130);
+  assert.equal(slow.faster, 'theirs');
+  assert.equal(slow.delta, 70);
+
+  assert.equal(types.speedEdge(100, 100).faster, 'tie');
+});
+
+test('speedEdge: stat faltando não inventa veredito', () => {
+  const semStat = types.speedEdge(0, 95);
+  assert.equal(semStat.faster, 'unknown');
+  assert.equal(semStat.delta, 0);
+});

@@ -59,10 +59,13 @@ function card(owner, data, other) {
   }
   poke.appendChild(el('div', 'name', data.name));
   if (data.approximate) {
-    poke.appendChild(el('div', 'who', 'form not found — showing the base')));
+    poke.appendChild(el('div', 'who', 'form not found — showing the base'));
   }
   node.appendChild(poke);
   node.appendChild(typeChips(data.types));
+  if (data.speed) {
+    node.appendChild(el('div', 'who', '⚡ base speed ' + data.speed));
+  }
 
   if (other && other.ok) {
     var mine = PokeTypes.bestOffense(data.types, other.types);   // eu atacando
