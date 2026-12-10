@@ -6,6 +6,8 @@ importScripts('lib/pokemon-name.js');
 
 var CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 dias
 var API = 'https://pokeapi.co/api/v2/pokemon/';
+// prefixo versionado: mudou o formato do resumo (speed), cache antigo é ignorado
+var CACHE_PREFIX = 'poke2:';
 
 function readCache(key) {
   return new Promise(function (resolve) {
@@ -27,6 +29,10 @@ function writeCache(key, value) {
 function slim(data) {
   var sprites = data.sprites || {};
   var artwork = sprites.other && sprites.other['official-artwork'] ? sprites.other['official-artwork'].front_default : null;
+  var stats = {};
+  (data.stats || []).forEach(function (s) {
+    if (s && s.stat) stats[s.stat.name] = s.base_stat;
+  });
 
   return {
     slug: data.name,
@@ -34,18 +40,31 @@ function slim(data) {
     id: data.id,
     types: (data.types || []).map(function (t) { return t.type.name; }),
     sprite: artwork || sprites.front_default || null,
+    speed: stats.speed || 0,
     fetchedAt: Date.now(),
   };
 }
 
-async function getPokemon(slug) {
-  var key = 'poke:' + slug;
+/** Nomes a tentar, em ordem: o do log primeiro, depois as alternativas (sprite/apelido). */
+function candidatesFor(slug, alternates) {
+  var names = [slug].concat(alternates || []);
+  var out = [];
+  names.forEach(function (name) {
+    PokeNames.slugCandidates(name).forEach(function (c) {
+      if (c && out.indexOf(c) === -1) out.push(c);
+    });
+  });
+  return out;
+}
+
+async function getPokemon(slug, alternates) {
+  var key = CACHE_PREFIX + slug;
   var cached = await readCache(key);
 
   if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) return cached;
 
-  // forma exata -> forma base -> espécie base ("ogerpon-wellspring-mask" -> "ogerpon")
-  var candidates = PokeNames.slugCandidates(slug);
+  // forma exata -> forma base -> espécie base -> alternativas (sprite do statbar)
+  var candidates = candidatesFor(slug, alternates);
   var response;
   var used = slug;
   var lastStatus = 0;
@@ -96,7 +115,7 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
       return false;
     }
 
-    getPokemon(message.pokemonName)
+    getPokemon(message.pokemonName, message.alternates)
       .then(function (data) {
         sendResponse({ owner: owner, ok: true, data: data });
       })

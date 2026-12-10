@@ -6,16 +6,29 @@
 <style>
   body { margin:0; font:13px/1.4 sans-serif; background:#1c1b22; color:#ddd; }
   .battle { display:flex; gap:20px; padding:20px; }
-  .battle-log { width:420px; height:320px; overflow:auto; background:#14131a; padding:10px; border-radius:8px; font-family:monospace; font-size:12px; white-space:pre-wrap; }
+  .battle-log { width:420px; height:300px; overflow:auto; background:#14131a; padding:10px; border-radius:8px; font-family:monospace; font-size:12px; white-space:pre-wrap; }
   .movemenu { width:320px; display:flex; flex-wrap:wrap; gap:6px; align-content:flex-start; }
   .movebutton { width:150px; padding:6px; border-radius:8px; border:1px solid #444; background:#2a2833; color:#eee; text-align:left; cursor:pointer; }
   .movebutton .type { opacity:.8; font-size:10px; text-transform:uppercase; }
   .movebutton .pp { float:right; font-size:10px; opacity:.6; }
   .trainer { margin:10px 20px; font-weight:700; }
+  .statbar { margin:4px 20px; padding:6px 10px; width:220px; background:#25232e; border-radius:8px; }
+  .statbar .hpbar { height:6px; background:#333; border-radius:4px; overflow:hidden; }
+  .statbar .hpbar span { display:block; height:6px; background:#5fd35f; }
+  /* markup do menu de troca igual ao do cliente (panel-battle.tsx) */
+  .switchmenu { display:flex; gap:10px; padding:10px 20px; }
+  .switchmenu button { display:flex; flex-direction:column; align-items:center; gap:4px; width:86px; padding:6px;
+    border-radius:10px; border:1px solid #3a3846; background:#232130; color:#eee; font-size:11px; cursor:pointer; }
+  .switchmenu button[aria-disabled="true"] { opacity:.4; }
+  .switchmenu .picon { width:40px; height:30px; border-radius:6px; background:#3a3846; display:block; }
+  .switchmenu .hpbar { width:100%; height:4px; background:#333; border-radius:3px; overflow:hidden; }
+  .switchmenu .hpbar span { display:block; height:4px; background:#5fd35f; }
 </style>
 </head>
 <body>
-  <!-- fixture: imita o DOM de uma batalha do Showdown -->
+  <!-- fixture: imita o DOM de uma batalha do Showdown. O markup veio do cliente
+       real: .battle-log de um replay e os botões de panel-battle.tsx
+       (data-tooltip é COMANDO: switchpokemon|i / move|Nome|índice). -->
   <div class="trainer trainer-near"><strong>Ana</strong></div>
   <div class="trainer trainer-far"><strong>Foe Trainer</strong></div>
 
@@ -26,45 +39,49 @@ Go! Ninetales!
 The opposing Garchomp used Stealth Rock!
 Ninetales used Nasty Plot!
 The opposing Garchomp used Earthquake!
-Ninetales used Will-O-Wisp!
-The opposing Garchomp used Dragon Claw!
-Ninetales used Flamethrower!
 It's super effective!
     </div>
 
     <div class="movemenu">
-      <button class="movebutton has-tooltip type-fire" data-cmd="/move 1" data-tooltip="move|Flamethrower|0">Flamethrower<br><small class="type">Fire <span class="effectiveness-icon"></span></small> <small class="pp">15/15</small></button>
-      <button class="movebutton has-tooltip type-ice" data-cmd="/move 2" data-tooltip="move|Ice Beam|0">Ice Beam<br><small class="type">Ice <span class="effectiveness-icon"></span></small> <small class="pp">10/10</small></button>
-      <button class="movebutton has-tooltip type-dark" data-cmd="/move 3" data-tooltip="move|Nasty Plot|0">Nasty Plot<br><small class="type">Dark <span class="effectiveness-icon"></span></small> <small class="pp">20/20</small></button>
-      <button class="movebutton has-tooltip type-fairy" data-cmd="/move 4" data-tooltip="move|Hyper Voice|0">Hyper Voice<br><small class="type">Fairy <span class="effectiveness-icon"></span></small> <small class="pp">10/10</small></button>
-      <!-- golpe desabilitado: sem classe type-*, o tipo só aparece no <small> -->
-      <button class="movebutton has-tooltip disabled" data-cmd="/move 5" data-tooltip="move|Solar Beam|0">Solar Beam<br><small class="type">Grass <span class="effectiveness-icon"></span></small> <small class="pp">0/10</small></button>
+      <button class="movebutton has-tooltip type-fire" data-cmd="/move 1" data-tooltip="move|Flamethrower|0">Flamethrower<br><small class="type">Fire</small></button>
+      <button class="movebutton has-tooltip type-ice" data-cmd="/move 2" data-tooltip="move|Ice Beam|0">Ice Beam<br><small class="type">Ice</small></button>
+      <button class="movebutton has-tooltip type-dark" data-cmd="/move 3" data-tooltip="move|Nasty Plot|0">Nasty Plot<br><small class="type">Dark</small></button>
+      <button class="movebutton has-tooltip type-fairy" data-cmd="/move 4" data-tooltip="move|Hyper Voice|0">Hyper Voice<br><small class="type">Fairy</small></button>
       <!-- botão de alvo (não é golpe) -->
       <button class="has-tooltip" data-cmd="/move 1 +1" data-tooltip="activepokemon|1|0"><strong>Garchomp</strong></button>
     </div>
+  </div>
 
-    <div class="switchmenu">
-      <button data-tooltip="Switch to Gyarados" data-cmd="/switch 2"><strong>Gyarados</strong></button>
-      <button data-tooltip="Switch to Rotom" data-cmd="/switch 3"><strong>Rotom</strong></button>
-    </div>
+  <div class="statbar lstatbar"><strong>Ninetales <img src="https://play.pokemonshowdown.com/fx/gender-f.png" alt="F" width="7" height="10"> <small>L88</small></strong><div class="hpbar"><span style="width:70%"></span></div></div>
+  <div class="statbar rstatbar"><strong>Garchomp <img src="https://play.pokemonshowdown.com/fx/gender-m.png" alt="M" width="7" height="10"> <small>L86</small></strong><div class="hpbar"><span style="width:80%"></span></div></div>
+
+  <div class="switchmenu">
+    <button data-cmd="/switch 2" class="has-tooltip" data-tooltip="switchpokemon|1"><span class="picon"></span>Gyarados<span class="hpbar"><span style="width:90%"></span></span></button>
+    <button data-cmd="/switch 3" class="has-tooltip" data-tooltip="switchpokemon|2"><span class="picon"></span>Rotom<span class="hpbar"><span style="width:70%"></span></span></button>
+    <button data-cmd="/switch 4" class="has-tooltip" data-tooltip="switchpokemon|3"><span class="picon"></span>Scizor<span class="hpbar"><span style="width:55%"></span></span></button>
+    <button data-cmd="/switch 5" class="has-tooltip" aria-disabled="true" data-tooltip="switchpokemon|4"><span class="picon"></span>Tyranitar<span class="hpbar"><span style="width:0%"></span></span></button>
+    <button data-cmd="/switch 6" class="has-tooltip" data-tooltip="switchpokemon|5"><span class="picon"></span>Blissey<span class="hpbar"><span style="width:100%"></span></span></button>
   </div>
 
 <script>
-/* stub do chrome.*: a extensão real roda no content script, aqui só o suficiente */
+/* stub do chrome.*: a extensão real roda no content script, aqui só o suficiente.
+   `speed` = base Speed da PokeAPI, para conferir o bloco de velocidade. */
 window.chrome = {
   runtime: {
     lastError: null,
     sendMessage: function (msg, cb) {
       var table = {
-        ninetales: { types: ['fire'], sprite: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/38.png' },
-        garchomp: { types: ['dragon', 'ground'], sprite: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/445.png' },
-        gyarados: { types: ['water', 'flying'], sprite: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/130.png' },
-        rotom: { types: ['electric', 'ghost'], sprite: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/479.png' },
+        ninetales: { types: ['fire'], speed: 100 },
+        garchomp: { types: ['dragon', 'ground'], speed: 102 },
+        gyarados: { types: ['water', 'flying'], speed: 81 },
+        rotom: { types: ['electric', 'ghost'], speed: 91 },
+        scizor: { types: ['bug', 'steel'], speed: 65 },
+        blissey: { types: ['normal'], speed: 55 },
       };
       var hit = table[msg.pokemonName];
       setTimeout(function () {
         cb(hit
-          ? { ok: true, data: { slug: msg.pokemonName, name: msg.pokemonName, types: hit.types, sprite: hit.sprite } }
+          ? { ok: true, data: { slug: msg.pokemonName, name: msg.pokemonName, types: hit.types, speed: hit.speed, sprite: null } }
           : { ok: false, error: 'not in the fixture' });
       }, 0);
     },

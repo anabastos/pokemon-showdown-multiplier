@@ -25,6 +25,17 @@ var myMovesSig = '';
 var foeMoves = [];
 var logSig = '';
 
+// golpes guardados por Pokémon seu já visto na frente — o painel de troca usa
+var movesetCache = {};
+// quando a PokeAPI falha, tenta de novo depois (senão o painel fica vazio a batalha toda)
+var RETRY_MS = 8000;
+var MAX_ATTEMPTS = 4;
+// troca de Pokémon no log dispara leitura na hora (o poll de 3s é só rede de segurança)
+var logObserver = null;
+var observedLog = null;
+var pendingTick = null;
+var switchOpen = {};
+
 /* ------------------------------------------------------------------ leitura */
 
 function battleLogEl() {
@@ -80,6 +91,14 @@ function statbarPokemon(which) {
   var el = document.querySelector(sel);
   if (!el || !el.getAttribute) return null;
 
+  // o <strong> tem o nome da espécie mesmo com apelido e mesmo sem tooltip
+  var strong = el.querySelector('strong');
+  if (strong && strong.childNodes.length) {
+    var rawName = String(strong.childNodes[0].nodeValue || '').trim();
+    var byName = rawName ? PokeNames.toSlug(rawName) : null;
+    if (byName && byName.length > 2) return byName;
+  }
+
   var tip = el.getAttribute('data-tooltip') || '';
   if (!tip) return null;
 
@@ -96,24 +115,41 @@ function statbarPokemon(which) {
   return null;
 }
 
+/**
+ * Espécie pelo sprite do statbar (`/gen9/coalossal.png`) — funciona com apelido,
+ * onde o nome do log é o apelido e a PokeAPI devolve 404.
+ */
+function statbarSpriteSlug(which) {
+  var sel = which === 'left'
+    ? '.statbar.lstatbar, .statbar.leftstatbar'
+    : '.statbar.rstatbar, .statbar.rightstatbar';
+  var el = document.querySelector(sel);
+  var img = el && el.querySelector ? el.querySelector('img[src*="/gen"]') : null;
+  if (!img) return null;
+  var m = String(img.getAttribute('src') || '').match(/\/([a-z0-9-]+)\.(?:png|gif)/i);
+  return m ? PokeNames.toSlug(m[1]) : null;
+}
+
 function collect() {
   var text = battleText();
   var near = trainerName('near');
   var far = trainerName('far');
 
-  // 1) "quem mandou pra fora", com o nome de quem mandou (o mais confiável)
-  var trainer = sentOutOf(text, near);
-  var opponent = sentOutOf(text, far);
+  // 1) texto do log: "Go! X!" (você) e "<jogador> sent out X!" (oponente).
+  //    Vem primeiro porque é o que muda na hora da troca; o statbar pode estar
+  //    atrasado mostrando o Pokémon que acabou de sair.
+  var trainer = PokeNames.extractPokemon(text, 'trainer');
+  var opponent = sentOutOf(text, far) || PokeNames.extractPokemon(text, 'opponent');
 
-  // 2) barra de status (quando o tooltip já está preenchido)
+  // 2) statbar: nome no <strong> (o tooltip só existe depois de interação)
   if (!trainer) trainer = statbarPokemon('left');
   if (!opponent) opponent = statbarPokemon('right');
 
-  // 3) protocolo / texto genérico
-  if (!trainer) trainer = PokeNames.extractPokemon(text, 'trainer');
-  if (!opponent) opponent = PokeNames.extractPokemon(text, 'opponent');
+  // 3) sprite do statbar como alternativa (apelidos)
+  var trainerAlt = statbarSpriteSlug('left');
+  var opponentAlt = statbarSpriteSlug('right');
 
-  return { trainer: trainer, opponent: opponent };
+  return { trainer: trainer, opponent: opponent, trainerAlt: trainerAlt, opponentAlt: opponentAlt };
 }
 
 /* ---- seus golpes: o menu de luta traz nome + tipo de cada um ---------------- */
@@ -227,8 +263,9 @@ function styleOnce() {
     'transition:background .15s,color .15s}',
     '#psm-close:hover{background:rgba(255,92,138,.22);color:#ffd8e2}',
     '.psm-card{padding:13px}',
-    '.psm-card+.psm-card{border-top:1px solid rgba(255,255,255,.055)}',
+    '.psm-card+.psm-card{border-top:1px solid rgba(255,255,255,.09)}',
     '.psm-top{display:flex;align-items:center;gap:10px}',
+    '.psm-top+.psm-sec{margin-top:15px}',
     '.psm-sprite{width:50px;height:50px;flex:0 0 auto;border-radius:13px;display:grid;place-items:center;',
     'background:radial-gradient(circle at 50% 25%,color-mix(in srgb,var(--tint,#888) 26%,transparent),',
     'rgba(255,255,255,.02) 72%);border:1px solid color-mix(in srgb,var(--tint,#888) 30%,rgba(255,255,255,.06))}',
@@ -243,6 +280,16 @@ function styleOnce() {
     '.psm-types{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}',
     '.psm-type{font-size:9px;font-weight:900;padding:2px 7px;border-radius:5px;text-transform:uppercase;',
     'letter-spacing:.06em;color:#15141c;line-height:1.5}',
+    '.psm-speed{font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:5px;line-height:1.5;',
+    'background:rgba(255,255,255,.07);color:#cfcbe0;font-variant-numeric:tabular-nums}',
+    '.psm-speedline{display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:10px;',
+    'background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.05);margin-top:2px}',
+    '.psm-speedline .psm-slabel{font-size:8.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;',
+    'color:#7d7795;flex:0 0 auto}',
+    '.psm-speedline .psm-svals{display:flex;align-items:center;gap:6px;margin-left:auto;',
+    'font-variant-numeric:tabular-nums;font-size:10.5px;font-weight:800;color:#e7e4f1}',
+    '.psm-speedline .psm-sarrow{color:#5f5a75;font-weight:700}',
+    '.psm-speedline .psm-verdict{font-size:9px;font-weight:800;padding:2px 6px;border-radius:6px;flex:0 0 auto}',
     '.psm-sec{margin-top:12px}',
     '.psm-lbl{display:flex;align-items:center;gap:6px;font-size:8.5px;font-weight:800;letter-spacing:.14em;',
     'text-transform:uppercase;color:#7d7795;margin-bottom:6px}',
@@ -261,7 +308,7 @@ function styleOnce() {
     '.psm-item.resist b{background:#9dff80;color:#0a1a05}',
     '.psm-item.immune b{background:#a9a4bd;color:#141320}',
     '.psm-none{font-size:10.5px;color:#6b6580}',
-    '#psm-moves{padding:12px 13px 13px;border-top:1px solid rgba(255,255,255,.055);',
+    '#psm-moves{padding:13px 13px 17px;border-top:1px solid rgba(255,255,255,.055);',
     'background:linear-gradient(180deg,rgba(149,255,119,.05),transparent 72%)}',
     '#psm-moves.psm-hidden{display:none}',
     '.psm-move{position:relative;display:flex;align-items:center;gap:7px;margin-top:5px;',
@@ -287,17 +334,35 @@ function styleOnce() {
     '#psm-team{padding:12px 13px 13px;border-top:1px solid rgba(255,255,255,.055)}',
     '#psm-team.psm-hidden{display:none}',
     '#psm-team .psm-team-title{font-size:8.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;',
-    'color:#7d7795;margin-bottom:7px}',
+    'color:#7d7795;margin-bottom:7px;display:flex;align-items:center;gap:6px}',
+    '#psm-team .psm-team-title:before{content:"";width:10px;height:2px;border-radius:2px;background:#4a4560}',
+    '#psm-team .psm-team-title .psm-n{margin-left:auto;font-size:8.5px;letter-spacing:0;color:#5f5a75;font-weight:700}',
+    '.psm-sw{display:flex;flex-direction:column;gap:6px}',
+    '.psm-swrow{display:block;width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit;',
+    'padding:7px 8px;border-radius:10px;background:rgba(255,255,255,.035);',
+    'border:1px solid rgba(255,255,255,.05);transition:background .15s,border-color .15s}',
+    '.psm-swrow:hover{background:rgba(255,255,255,.06)}',
+    '.psm-swrow.open{background:rgba(149,255,119,.055);border-color:rgba(149,255,119,.22)}',
+    '.psm-swrow.best{box-shadow:inset 3px 0 0 #95ff77}',
+    '.psm-swhead{display:flex;align-items:center;gap:7px;min-width:0}',
+    '.psm-swhead .psm-swdots{font-size:10px;line-height:1;flex:0 0 auto;letter-spacing:-1px}',
+    '.psm-swhead .psm-swname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;',
+    'font-size:11.5px;font-weight:700;color:#e7e4f1;text-transform:capitalize}',
+    '.psm-swhead .psm-verdict{font-size:9px;font-weight:800;padding:2px 6px;border-radius:6px;',
+    'white-space:nowrap;font-variant-numeric:tabular-nums;flex:0 0 auto}',
+    '.psm-verdict.good{background:rgba(149,255,119,.16);color:#b6f5a0}',
+    '.psm-verdict.mid{background:rgba(255,255,255,.06);color:#a9a4bd}',
+    '.psm-verdict.bad{background:rgba(255,92,138,.18);color:#ffa8c2}',
+    '.psm-swbody{display:none;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06)}',
+    '.psm-swrow.open .psm-swbody{display:block}',
+    '.psm-swtypes{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:7px}',
+    '.psm-swrow .psm-move{margin-top:4px;padding:5px 7px 5px 9px;background:rgba(255,255,255,.03)}',
+    '.psm-swrow .psm-none{font-size:10px;line-height:1.45;display:block}',
     '#psm-team .psm-member{display:flex;align-items:center;gap:7px;padding:5px 0}',
     '#psm-team .psm-member+.psm-member{border-top:1px solid rgba(255,255,255,.04)}',
     '#psm-team .psm-mname{font-weight:600;font-size:11px;flex:1;min-width:0;overflow:hidden;',
     'text-overflow:ellipsis;white-space:nowrap;text-transform:capitalize;color:#dcd9e8}',
     '#psm-team .psm-dots{display:inline-flex;gap:2px;margin-left:4px;font-size:9.5px}',
-    '#psm-team .psm-verdict{font-size:9px;font-weight:800;padding:2px 7px;border-radius:6px;',
-    'white-space:nowrap;font-variant-numeric:tabular-nums}',
-    '#psm-team .psm-verdict.good{background:rgba(149,255,119,.16);color:#b6f5a0}',
-    '#psm-team .psm-verdict.mid{background:rgba(255,255,255,.06);color:#a9a4bd}',
-    '#psm-team .psm-verdict.bad{background:rgba(255,92,138,.18);color:#ffa8c2}',
     '#psm-matchup{padding:12px 13px 13px;border-top:1px solid rgba(255,255,255,.055)}',
     '#psm-status{padding:7px 13px 8px;font-size:8.5px;letter-spacing:.04em;color:#5c5771;',
     'border-top:1px solid rgba(255,255,255,.045);display:flex;justify-content:space-between;gap:8px}',
@@ -545,8 +610,8 @@ function buildPanel() {
   panel.appendChild(trainerBody);
   panel.appendChild(movesEl);
   panel.appendChild(opponentBody);
-  panel.appendChild(teamEl);
   panel.appendChild(matchupEl);
+  panel.appendChild(teamEl);
   panel.appendChild(statusEl);
   document.body.appendChild(panel);
 
@@ -612,6 +677,13 @@ function renderCard(container, owner, poke) {
   var types = document.createElement('div');
   types.className = 'psm-types';
   (poke.types || []).forEach(function (t) { types.appendChild(typePill(t)); });
+  if (poke.speed) {
+    var sp = document.createElement('span');
+    sp.className = 'psm-speed';
+    sp.textContent = '⚡ ' + poke.speed;
+    sp.title = 'base Speed ' + poke.speed + ' — before items, nature and boosts';
+    types.appendChild(sp);
+  }
 
   info.appendChild(who);
   info.appendChild(name);
@@ -640,33 +712,45 @@ function switchMenuButtons() {
   return Array.prototype.slice
     .call(document.querySelectorAll('.switchmenu button, .teampreview button, .party .picon, .party button'))
     // só vale quando o menu está realmente na tela (ele fica escondido entre turnos)
-    .filter(function (btn) { return btn.offsetParent !== null || btn.getClientRects().length > 0; });
+    .filter(function (btn) { return btn.offsetParent !== null || btn.getClientRects().length > 0; })
+    // desmaiado / indisponível não é opção de troca
+    .filter(function (btn) { return btn.getAttribute('aria-disabled') !== 'true'; });
 }
 
+/**
+ * Nome do Pokémon no botão de troca.
+ *
+ * O cliente (panel-battle.tsx → renderPokemonButton) usa `data-tooltip` como
+ * COMANDO (`switchpokemon|0`), não como texto: o nome é o próprio texto do
+ * botão (a barra de HP e o status são spans vazios). Ler o tooltip aqui dá
+ * "switchpokemon" para todos os botões — era o bug que deixava a lista inútil.
+ * @param {Element} btn
+ * @returns {string|null} slug
+ */
 function nameFromButton(btn) {
+  var label = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+  if (label && !/^\(empty slot\)$/i.test(label)) {
+    label = label.replace(/\s*\d+%$/, '').trim();
+    var byLabel = PokeNames.toSlug(label);
+    if (byLabel && byLabel.length > 2) return byLabel;
+  }
+
+  // formato antigo do tooltip: "switch|p1: Nick|Species, L82, M|100/100"
   var tip = btn.getAttribute('data-tooltip') || btn.getAttribute('aria-label') || '';
+  if (!/^(switch|switchpokemon|teampokemon)\|/i.test(tip)) return null;
+
   var parts = tip.replace(/<[^>]+>/g, '|').split('|');
-
-  for (var i = 0; i < parts.length; i += 1) {
-    var token = parts[i].trim();
-    if (!token) continue;
-
-    // "Switch to Gyarados" / "Trocar para Gyarados"
-    token = token.replace(/^(switch to|switch|swap to)\s+/i, '').trim();
+  for (var i = 1; i < parts.length; i += 1) {
+    var token = parts[i].replace(/^p\d[a-z]?:\s*/i, '').trim();
     if (!token) continue;
     if (/^[\d\s\/%()]+$/.test(token)) continue;
     if (/^(lv\.?|level)\b/i.test(token)) continue;
-    // "Water / Flying" é a linha de tipos, não o nome
-    if (/\s\/\s/.test(token)) continue;
+    if (/\s\/\s/.test(token)) continue; // linha de tipos
     if (PokeTypes.TYPES.indexOf(token.toLowerCase()) !== -1) continue;
-
     var slug = PokeNames.toSlug(token);
     if (slug && slug.length > 2) return slug;
   }
-
-  // fallback: texto do botão
-  var label = (btn.textContent || '').trim();
-  return label ? PokeNames.toSlug(label) : null;
+  return null;
 }
 
 function renderTeam() {
@@ -683,53 +767,137 @@ function renderTeam() {
 
   var title = document.createElement('div');
   title.className = 'psm-team-title';
-  title.textContent = 'your team vs ' + foe.name;
+  title.textContent = 'switch vs ' + foe.name;
+  var legend = document.createElement('span');
+  legend.className = 'psm-n';
+  legend.textContent = '→ deal ← take';
+  legend.title = 'first number: how hard this Pokémon hits the target · second: how hard it gets hit back (by type)';
+  title.appendChild(legend);
   teamEl.appendChild(title);
+
+  var list = document.createElement('div');
+  list.className = 'psm-sw';
+  teamEl.appendChild(list);
+
+  var seen = {};
+  var scored = [];
 
   buttons.forEach(function (btn) {
     var slug = nameFromButton(btn);
-    if (!slug) return;
-
-    var row = document.createElement('div');
-    row.className = 'psm-member';
-
-    var left = document.createElement('div');
-    left.style.cssText = 'display:flex;align-items:center;min-width:0;flex:1';
-    var nm = document.createElement('span');
-    nm.className = 'psm-mname';
-    nm.textContent = slug.replace(/-/g, ' ');
-    left.appendChild(nm);
+    if (!slug || seen[slug]) return;
+    seen[slug] = true;
+    // você não troca pelo que já está na frente
+    if (data.trainer && data.trainer.ok && data.trainer.slug === slug) return;
 
     var poke = teamCache[slug];
+
+    var row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'psm-swrow' + (switchOpen[slug] ? ' open' : '');
+    row.addEventListener('click', function () {
+      switchOpen[slug] = !switchOpen[slug];
+      row.classList.toggle('open', !!switchOpen[slug]);
+    });
+
+    var head = document.createElement('div');
+    head.className = 'psm-swhead';
+
+    var dots = document.createElement('span');
+    dots.className = 'psm-swdots';
+    dots.textContent = poke && poke.ok && poke.types && poke.types.length
+      ? poke.types.map(function (t) { return PokeTypes.emoji(t); }).join('')
+      : '❔';
+    head.appendChild(dots);
+
+    var nm = document.createElement('span');
+    nm.className = 'psm-swname';
+    nm.textContent = slug.replace(/-/g, ' ');
+    head.appendChild(nm);
+
     if (poke && poke.ok) {
-      var mt = document.createElement('span');
-      mt.className = 'psm-dots';
-      mt.textContent = (poke.types || []).map(function (t) { return PokeTypes.emoji(t); }).join('');
-      left.appendChild(mt);
+      if (poke.speed) {
+        var edge = PokeTypes.speedEdge(poke.speed, foe.speed);
+        var sp = document.createElement('span');
+        sp.className = 'psm-speed';
+        sp.textContent = '⚡' + poke.speed;
+        sp.style.color = edge.faster === 'mine' ? '#b6f5a0' : edge.faster === 'theirs' ? '#ffa8c2' : '#cfcbe0';
+        sp.title = edge.faster === 'mine'
+          ? 'faster than ' + foe.name + ' by ' + edge.delta + ' base Speed'
+          : edge.faster === 'theirs'
+            ? 'slower than ' + foe.name + ' by ' + edge.delta + ' base Speed'
+            : 'same base Speed as ' + foe.name;
+        head.appendChild(sp);
+      }
 
       var d = PokeTypes.duel(poke.types, foe.types);
       var v = document.createElement('span');
       var tone = d.out > d.inc ? 'good' : d.out === d.inc ? 'mid' : 'bad';
       v.className = 'psm-verdict ' + tone;
       v.textContent = '→ ' + PokeTypes.label(d.out) + ' · ← ' + PokeTypes.label(d.inc);
-      v.title = 'deal ' + PokeTypes.label(d.out) + ' · take ' + PokeTypes.label(d.inc);
-      row.appendChild(left);
-      row.appendChild(v);
+      v.title = 'deal ' + PokeTypes.label(d.out) + ' · take ' + PokeTypes.label(d.inc) + ' (by type)';
+      head.appendChild(v);
+      scored.push({ row: row, score: d.out - d.inc, out: d.out });
+    } else if (poke && poke.ok === false) {
+      var bad = document.createElement('span');
+      bad.className = 'psm-verdict mid';
+      bad.textContent = '?';
+      bad.title = 'could not load this Pokémon';
+      head.appendChild(bad);
     } else {
       var wait = document.createElement('span');
       wait.className = 'psm-verdict mid';
-      if (poke && poke.ok === false) {
-        wait.textContent = '?';
-      } else {
-        wait.textContent = '…';
-        requestTeamPoke(slug);
-      }
-      row.appendChild(left);
-      row.appendChild(wait);
+      wait.textContent = '…';
+      head.appendChild(wait);
+      requestTeamPoke(slug);
     }
 
-    teamEl.appendChild(row);
+    row.appendChild(head);
+
+    var body = document.createElement('div');
+    body.className = 'psm-swbody';
+
+    if (poke && poke.ok) {
+      var typeRow = document.createElement('div');
+      typeRow.className = 'psm-swtypes';
+      (poke.types || []).forEach(function (t) { typeRow.appendChild(typePill(t)); });
+      body.appendChild(typeRow);
+
+      var moves = movesetCache[poke.slug] || movesetCache[slug];
+      if (moves && moves.length) {
+        var rated = PokeMoves.rateAll(moves, foe.types, poke.types, PokeTypes);
+        var max = 0;
+        rated.forEach(function (m) { if (m.category !== 'status' && m.score > max) max = m.score; });
+        rated.forEach(function (m) { body.appendChild(moveRow(m, { max: max })); });
+      } else {
+        var none = document.createElement('div');
+        none.className = 'psm-none';
+        none.textContent = 'moves unknown — it has not been on the field yet in this battle.';
+        body.appendChild(none);
+      }
+    } else {
+      var loading = document.createElement('div');
+      loading.className = 'psm-none';
+      loading.textContent = poke && poke.ok === false ? 'could not load this Pokémon.' : 'loading…';
+      body.appendChild(loading);
+    }
+
+    row.appendChild(body);
+    list.appendChild(row);
   });
+
+  if (!list.childNodes.length) teamEl.classList.add('psm-hidden');
+
+  // marca a melhor opção de troca pelos tipos (só quando alguma é realmente boa)
+  if (scored.length > 1) {
+    var top = scored[0];
+    scored.forEach(function (s) {
+      if (s.score > top.score || (s.score === top.score && s.out > top.out)) top = s;
+    });
+    if (top.score > 0) {
+      top.row.classList.add('best');
+      top.row.title = 'best type matchup on your bench right now';
+    }
+  }
 }
 
 function requestTeamPoke(slug) {
@@ -738,11 +906,47 @@ function requestTeamPoke(slug) {
   chrome.runtime.sendMessage({ action: 'fetchPokemon', pokemonName: slug, pokemonOwner: 'team' }, function (response) {
     if (chrome.runtime.lastError || !response) return;
     teamCache[slug] = response.ok
-      ? { ok: true, types: response.data.types, name: response.data.name }
+      ? {
+        ok: true,
+        slug: response.data.slug,
+        types: response.data.types,
+        name: response.data.name,
+        speed: response.data.speed || 0
+      }
       : { ok: false };
     // fora do render atual: senão o loop que chamou é atropelado
     setTimeout(renderTeam, 30);
   });
+}
+
+/** Linha "quem é mais rápido", com a diferença de Speed base. */
+function speedBlock(me, foe) {
+  var wrap = document.createElement('div');
+  wrap.className = 'psm-speedline';
+
+  var lbl = document.createElement('span');
+  lbl.className = 'psm-slabel';
+  lbl.textContent = 'speed';
+  wrap.appendChild(lbl);
+
+  var edge = PokeTypes.speedEdge(me.speed, foe.speed);
+  var vals = document.createElement('span');
+  vals.className = 'psm-svals';
+  vals.textContent = 'you ' + (me.speed || '?') + ' · foe ' + (foe.speed || '?');
+  wrap.appendChild(vals);
+
+  var v = document.createElement('span');
+  v.className = 'psm-verdict ' + (edge.faster === 'mine' ? 'good' : edge.faster === 'theirs' ? 'bad' : 'mid');
+  if (edge.faster === 'mine') v.textContent = 'you +' + edge.delta;
+  else if (edge.faster === 'theirs') v.textContent = 'foe +' + edge.delta;
+  else if (edge.faster === 'tie') v.textContent = 'even';
+  else v.textContent = '?';
+  v.title = edge.faster === 'unknown'
+    ? 'base Speed not loaded yet'
+    : 'base Speed: you ' + me.speed + ' vs ' + foe.speed + ' — difference of ' + edge.delta +
+      ' (before items, nature, boosts)';
+  wrap.appendChild(v);
+  return wrap;
 }
 
 function renderMatchup() {
@@ -750,6 +954,9 @@ function renderMatchup() {
   var foe = data.opponent;
   matchupEl.textContent = '';
   if (!me || !me.ok || !foe || !foe.ok) return;
+
+  // quem bate primeiro: Speed base dos dois, com a diferença
+  matchupEl.appendChild(speedBlock(me, foe));
 
   // com os golpes na mão (bloco acima) o "por tipo" vira redundante: só cai nele sem moves
   if (!myMoves.length) {
@@ -787,15 +994,60 @@ function render() {
 
 /* ------------------------------------------------------------------ fetch */
 
-function request(owner, slug) {
+/* Resumo pequeno pro popup (chrome.storage) — sprite fica de fora pra não inflar. */
+function slimForStorage(entry) {
+  if (!entry) return null;
+  if (!entry.ok) return { ok: false, slug: entry.slug || null, error: entry.error || null };
+  return { ok: true, slug: entry.slug, name: entry.name, types: entry.types, approximate: !!entry.approximate };
+}
+
+function persist() {
+  try {
+    chrome.storage.local.set({
+      trainer: slimForStorage(data.trainer),
+      opponent: slimForStorage(data.opponent)
+    });
+  } catch (e) { /* noop */ }
+}
+
+/**
+ * Pede um Pokémon pro service worker.
+ * `force` ignora cache/erro anterior (botão de atualizar, troca de Pokémon).
+ */
+function request(owner, slug, alt, force) {
   if (!slug) {
     data[owner] = null;
+    persist();
     return;
   }
-  if (data[owner] && data[owner].slug === slug && data[owner].ok) return;
 
-  chrome.runtime.sendMessage({ action: 'fetchPokemon', pokemonName: slug, pokemonOwner: owner }, function (response) {
-    if (chrome.runtime.lastError || !response) return;
+  var cur = data[owner];
+  var same = cur && cur.slug === slug;
+  if (!force) {
+    if (same && cur.ok) return;                       // já temos
+    if (same && cur.pending) return;                  // request em voo
+    if (same && cur.retryAt && Date.now() < cur.retryAt) return; // esperando o retry
+  }
+
+  var attempts = same && cur.attempts ? cur.attempts : 0;
+  data[owner] = { pending: true, slug: slug, attempts: attempts + 1 };
+
+  chrome.runtime.sendMessage({
+    action: 'fetchPokemon',
+    pokemonName: slug,
+    alternates: alt && alt !== slug ? [alt] : [],
+    pokemonOwner: owner
+  }, function (response) {
+    if (chrome.runtime.lastError || !response) {
+      // extensão recarregada: o contexto morreu, só F5 resolve
+      data[owner] = {
+        ok: false, slug: slug, error: 'extension was reloaded — refresh the page (F5)',
+        attempts: attempts + 1, retryAt: Date.now() + RETRY_MS
+      };
+      persist();
+      render();
+      return;
+    }
     if (response.ok) {
       data[owner] = {
         ok: true,
@@ -803,16 +1055,35 @@ function request(owner, slug) {
         name: response.data.name,
         types: response.data.types,
         sprite: response.data.sprite,
+        speed: response.data.speed || 0,
         approximate: !!response.data.approximate
       };
     } else {
-      data[owner] = { ok: false, slug: slug, error: response.error };
+      data[owner] = {
+        ok: false, slug: slug, error: response.error,
+        attempts: attempts + 1,
+        retryAt: Date.now() + RETRY_MS
+      };
     }
+    persist();
     render();
   });
 }
 
-function tick() {
+/** Re-tenta quem falhou (erro de rede/API não pode condenar a batalha inteira). */
+function retryFailed(found) {
+  ['trainer', 'opponent'].forEach(function (owner) {
+    var cur = data[owner];
+    if (!cur || cur.ok !== false || cur.pending) return;
+    if ((cur.attempts || 0) >= MAX_ATTEMPTS) return;
+    if (Date.now() < (cur.retryAt || 0)) return;
+    var slug = found[owner] || cur.slug;
+    var alt = owner === 'trainer' ? found.trainerAlt : found.opponentAlt;
+    request(owner, slug, alt, true);
+  });
+}
+
+function tick(force) {
   if (!inBattle()) {
     if (panel) panel.classList.add('psm-hidden');
     return;
@@ -820,13 +1091,13 @@ function tick() {
 
   var found = collect();
   var key = (found.trainer || '') + '|' + (found.opponent || '');
-  var changed = key !== lastKey;
+  var changed = key !== lastKey || !!force;
   if (changed) {
     lastKey = key;
-    if (!found.trainer) data.trainer = null;
-    if (!found.opponent) data.opponent = null;
-    request('trainer', found.trainer);
-    request('opponent', found.opponent);
+    // não zera o lado que não foi encontrado neste tick: zerar faz o card
+    // piscar "no data yet" no meio de uma troca. Some só quando sai da batalha.
+    if (found.trainer) request('trainer', found.trainer, found.trainerAlt, !!force);
+    if (found.opponent) request('opponent', found.opponent, found.opponentAlt, !!force);
   }
 
   // outro Pokémon seu na frente -> outro moveset
@@ -846,6 +1117,8 @@ function tick() {
       myMovesSig = sig;
       changed = true;
     }
+    // guarda o moveset de cada Pokémon seu que já esteve na frente (painel de troca)
+    if (found.trainer && myMoves.length) movesetCache[found.trainer] = myMoves.slice();
   }
 
   // golpes que o oponente já revelou (reparse só quando o log muda)
@@ -860,13 +1133,32 @@ function tick() {
     if (before !== after) changed = true;
   }
 
+  // PokeAPI falhou uma vez? tenta de novo — senão o painel fica vazio a batalha toda
+  retryFailed(found);
+
   if (changed) render();
   renderTeam();
   if (statusEl) {
     statusEl.textContent = found.trainer || found.opponent
-      ? 'live · refreshes every 3s · ' + new Date().toLocaleTimeString()
+      ? 'live · auto-refresh · ' + new Date().toLocaleTimeString()
       : 'no Pokémon found in the log yet';
   }
+}
+
+/** O log muda a cada turno: lê na hora em vez de esperar o poll de 3s. */
+function watchBattle() {
+  var log = battleLogEl();
+  if (!log || log === observedLog) return;
+  observedLog = log;
+  if (logObserver) logObserver.disconnect();
+  logObserver = new MutationObserver(function () {
+    if (pendingTick) return;
+    pendingTick = setTimeout(function () {
+      pendingTick = null;
+      tick();
+    }, 120);
+  });
+  logObserver.observe(log, { childList: true, subtree: true, characterData: true });
 }
 
 /* ------------------------------------------- janelinha no golpe (hover) */
@@ -926,8 +1218,11 @@ function showBadge(target) {
   badge.appendChild(tx);
 
   var rect = el.getBoundingClientRect();
-  var top = rect.top - 34;
-  if (top < 8) top = rect.bottom + 8;
+  // 12px de folga: em cima por padrão (o menu fica no rodapé), embaixo se não couber
+  var h = badge.offsetHeight || 30;
+  var GAP = 12;
+  var top = rect.top - h - GAP;
+  if (top < 8) top = rect.bottom + GAP;
   var left = Math.min(window.innerWidth - 210, Math.max(8, rect.left));
   badge.style.top = top + 'px';
   badge.style.left = left + 'px';
@@ -946,13 +1241,47 @@ document.addEventListener('mouseout', function (e) {
   if (e.target && e.target.closest && e.target.closest('[data-move], .movemenu button, .movebutton')) hideBadge();
 }, true);
 
+/** O menu de troca aparece sem o log mudar: observa o DOM da batalha e compara. */
+var uiObserver = null;
+var uiTimer = null;
+var lastSwitchSig = '';
+
+function switchSignature() {
+  return switchMenuButtons().map(function (btn) { return nameFromButton(btn) || ''; }).join(',');
+}
+
+function scheduleUiCheck() {
+  if (uiTimer) return;
+  uiTimer = setTimeout(function () {
+    uiTimer = null;
+    var sig = switchSignature();
+    if (sig !== lastSwitchSig) {
+      lastSwitchSig = sig;
+      renderTeam();
+    }
+  }, 400);
+}
+
+function watchUi() {
+  if (uiObserver) return;
+  var box = document.querySelector('.battle, .innerbattle') || document.body;
+  uiObserver = new MutationObserver(scheduleUiCheck);
+  uiObserver.observe(box, { childList: true, subtree: true });
+}
+
 /* ------------------------------------------------------------------ ciclo */
 
 function boot() {
   buildPanel();
+  watchBattle();
+  watchUi();
   tick();
   if (timer) clearInterval(timer);
-  timer = setInterval(tick, POLL_MS);
+  timer = setInterval(function () {
+    watchBattle();
+    watchUi();
+    tick();
+  }, POLL_MS);
 }
 
 if (document.readyState === 'loading') {
@@ -965,7 +1294,12 @@ if (document.readyState === 'loading') {
 chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   if (message && message.action === 'checkPokemons') {
     lastKey = '';
-    tick();
+    // o "atualizar" do popup também reabre o painel e re-busca o que falhou
+    if (panel) panel.classList.remove('psm-hidden');
+    ['trainer', 'opponent'].forEach(function (owner) {
+      if (data[owner]) data[owner].retryAt = 0;
+    });
+    tick(true);
     sendResponse({ ok: true, found: collect() });
   }
   return false;
