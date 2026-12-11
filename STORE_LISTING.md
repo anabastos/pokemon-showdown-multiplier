@@ -47,4 +47,4 @@ Se o painel pedir uma URL, use a seção de permissões da página https://anaba
 
 ## Imagens
 - Ícone: icons/icon128.png
-- Screenshots 1280×800: tire prints novos depois desta versão, porque os atuais (docs/panel-*.png) ainda mostram a arte oficial antiga. Prefira prints em que o painel apareça em destaque.
+- Screenshots 1280×800 (ou 640×400): mostre a batalha com o painel aberto. Os prints de docs/panel-*.png são verticais (1200×5848) e precisam ser recortados para esse tamanho.
