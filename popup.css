@@ -73,3 +73,5 @@ footer { margin-top: 10px; font-size: 10.5px; color: var(--dim); min-height: 14p
 
 .hint { margin-top: 10px; font-size: 11px; color: var(--dim); line-height: 1.5; border-top: 1px solid var(--line); padding-top: 8px; }
 .hint b { color: var(--soft); font-weight: 600; }
+
+.disclaimer { margin-top: 8px; font-size: 9.5px; line-height: 1.4; color: var(--dim); text-align: center; opacity: .8; }

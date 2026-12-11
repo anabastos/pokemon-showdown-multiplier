@@ -130,6 +130,34 @@ function statbarSpriteSlug(which) {
   return m ? PokeNames.toSlug(m[1]) : null;
 }
 
+/**
+ * Sprite que o próprio Showdown já está mostrando no statbar daquele lado.
+ * A extensão não baixa nem distribui arte: reaproveita a imagem que já está na página.
+ */
+function statbarSpriteSrc(which) {
+  var sel = which === 'left'
+    ? '.statbar.lstatbar, .statbar.leftstatbar'
+    : '.statbar.rstatbar, .statbar.rightstatbar';
+  var el = document.querySelector(sel);
+  var img = el && el.querySelector ? el.querySelector('img[src*="/gen"]') : null;
+  return img ? img.src : null;
+}
+
+/** Só usa o sprite do statbar se ele for do mesmo Pokémon do card (o statbar pode estar atrasado na troca). */
+function pageSpriteFor(owner, poke) {
+  var which = owner === 'trainer' ? 'left' : 'right';
+  var spriteSlug = statbarSpriteSlug(which);
+  if (!spriteSlug || !poke) return null;
+  var norm = function (s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
+  var a = norm(spriteSlug);
+  var names = [poke.slug, poke.name];
+  for (var i = 0; i < names.length; i += 1) {
+    var b = norm(names[i]);
+    if (b && (a === b || a.indexOf(b) === 0 || b.indexOf(a) === 0)) return statbarSpriteSrc(which);
+  }
+  return null;
+}
+
 function collect() {
   var text = battleText();
   var near = trainerName('near');
@@ -649,13 +677,14 @@ function renderCard(container, owner, poke) {
   var tile = document.createElement('div');
   tile.className = 'psm-sprite';
   tile.style.setProperty('--tint', PokeTypes.color((poke.types || [])[0]));
-  if (poke.sprite) {
+  var spriteSrc = pageSpriteFor(owner, poke);
+  if (spriteSrc) {
     var img = document.createElement('img');
-    img.src = poke.sprite;
+    img.src = spriteSrc;
     img.alt = poke.name;
     tile.appendChild(img);
   } else {
-    // sem arte da PokeAPI: fica o emoji do tipo, não um buraco
+    // sem sprite na página: fica o emoji do tipo, não um buraco
     var glyph = document.createElement('span');
     glyph.className = 'psm-glyph';
     glyph.textContent = PokeTypes.emoji((poke.types || [])[0]);
@@ -1054,7 +1083,6 @@ function request(owner, slug, alt, force) {
         slug: response.data.slug,
         name: response.data.name,
         types: response.data.types,
-        sprite: response.data.sprite,
         speed: response.data.speed || 0,
         approximate: !!response.data.approximate
       };

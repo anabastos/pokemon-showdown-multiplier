@@ -6,8 +6,8 @@ importScripts('lib/pokemon-name.js');
 
 var CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 dias
 var API = 'https://pokeapi.co/api/v2/pokemon/';
-// prefixo versionado: mudou o formato do resumo (speed), cache antigo é ignorado
-var CACHE_PREFIX = 'poke2:';
+// prefixo versionado: mudou o formato do resumo (sem arte oficial), cache antigo é ignorado
+var CACHE_PREFIX = 'poke3:';
 
 function readCache(key) {
   return new Promise(function (resolve) {
@@ -27,8 +27,6 @@ function writeCache(key, value) {
 
 /** Só o que a extensão usa — evita guardar 200KB de JSON por Pokémon. */
 function slim(data) {
-  var sprites = data.sprites || {};
-  var artwork = sprites.other && sprites.other['official-artwork'] ? sprites.other['official-artwork'].front_default : null;
   var stats = {};
   (data.stats || []).forEach(function (s) {
     if (s && s.stat) stats[s.stat.name] = s.base_stat;
@@ -39,7 +37,6 @@ function slim(data) {
     name: data.name,
     id: data.id,
     types: (data.types || []).map(function (t) { return t.type.name; }),
-    sprite: artwork || sprites.front_default || null,
     speed: stats.speed || 0,
     fetchedAt: Date.now(),
   };

@@ -1,4 +1,4 @@
-# Instalador da extensão Pokemon Showdown Multiplier (Windows/Chrome, Edge, Brave).
+# Instalador da extensão Type Multiplier for Pokémon Showdown (Windows/Chrome, Edge, Brave).
 # Baixa o zip do GitHub e deixa a pasta pronta; a ativação final é manual porque
 # o Chrome não permite automatizar o "load unpacked".
 

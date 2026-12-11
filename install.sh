@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instalador da extensão Pokemon Showdown Multiplier (Chrome/Edge/Brave).
+# Instalador da extensão Type Multiplier for Pokémon Showdown (Chrome/Edge/Brave).
 # Baixa o zip do GitHub e deixa a pasta pronta; o Chrome só aceita ativar
 # "load unpacked" na mão, então o script faz tudo menos os 2 cliques finais.
 set -euo pipefail
