@@ -2,7 +2,7 @@
   "name": "Type Multiplier for Pokémon Showdown",
   "short_name": "Type Multiplier",
   "version": "1.7.0",
-  "description": "Multiplicador de tipo dos Pokémon ativos e de cada golpe seu contra o adversário, ao vivo no Pokémon Showdown. Projeto de fã.",
+  "description": "Live type multipliers for both active Pokémon and each of your moves against the foe in Pokémon Showdown. Unofficial fan project.",
   "manifest_version": 3,
   "permissions": [
     "activeTab",

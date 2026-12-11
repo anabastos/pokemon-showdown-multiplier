@@ -1,50 +1,60 @@
-# Chrome Web Store: textos para colar no painel
+# Chrome Web Store: text to paste into the dashboard
 
-## Nome
+## Name
 Type Multiplier for Pokémon Showdown
 
-## Resumo (até 132 caracteres)
-Mostra o multiplicador de tipo dos Pokémon ativos e de cada golpe seu, ao vivo na batalha do Pokémon Showdown.
+## Summary (from the manifest, max 132 characters)
+Live type multipliers for both active Pokémon and each of your moves against the foe in Pokémon Showdown. Unofficial fan project.
 
-## Descrição
+## Description
 
-Um painel ao lado da batalha do Pokémon Showdown que mostra, em tempo real:
+A live panel next to your Pokémon Showdown battle that shows:
 
-- fraquezas, resistências e imunidades dos dois Pokémon ativos;
-- cada golpe do seu menu de luta com o multiplicador contra o Pokémon da frente, ordenado por dano (poder × eficácia × STAB);
-- os golpes que o oponente já revelou e quanto cada um faz em você;
-- velocidade base dos dois lados (quem ataca primeiro);
-- no menu de troca, como cada Pokémon do seu banco se sai contra o oponente.
+• weaknesses, resists and immunities of both active Pokémon;
+• every move in your Fight menu with its multiplier against the Pokémon in front of you, sorted by damage (power × effectiveness × STAB), with the best one marked ★;
+• the moves your opponent has already revealed and what each one does to you;
+• base Speed on both sides, so you know who moves first;
+• in the switch menu, how each Pokémon on your bench matches up against the opponent.
 
-A extensão só lê o que já está na tela. Ela não joga, não clica e não envia nada pelo Showdown.
+The extension only reads what is already on screen. It doesn't play, click or send anything through Showdown.
 
-Privacidade: sem conta, sem telemetria, sem servidor próprio. A única chamada externa é para a PokéAPI (pokeapi.co), para buscar os tipos dos Pokémon. Código aberto: https://github.com/anabastos/pokemon-showdown-multiplier
+Privacy: no account, no telemetry, no server of its own. The only external request goes to PokéAPI (pokeapi.co) to look up Pokémon types. Open source: https://github.com/anabastos/pokemon-showdown-multiplier
 
-Projeto de fã, não oficial. Não é afiliado, patrocinado nem endossado pela Nintendo, Game Freak, Creatures, The Pokémon Company ou pelo Pokémon Showdown. Pokémon e os nomes dos Pokémon são marcas registradas de seus respectivos donos.
+Unofficial fan project. Not affiliated with, endorsed or sponsored by Nintendo, Game Freak, Creatures, The Pokémon Company or Pokémon Showdown. Pokémon and Pokémon character names are trademarks of their respective owners.
 
-## Categoria
-Diversão (Fun) ou Jogos
+## Category
+Games (or Entertainment)
 
-## Aba "Privacy practices"
+## Language
+English
+
+## Graphic assets
+- Store icon: icons/icon128.png
+- Screenshots (1280×800, no alpha): store/screenshot-1-matchup.png, store/screenshot-2-switch.png
+- Small promo tile (440×280): store/promo-small-440x280.png
+
+## Additional fields
+- Official URL: anabastos.me (verified in Search Console)
+- Homepage URL: https://anabastos.me/pokemon-showdown-multiplier/
+- Support URL: https://github.com/anabastos/pokemon-showdown-multiplier/issues
+- Mature content: No
+
+## Privacy practices tab
 
 ### Single purpose
-Mostrar, durante batalhas no Pokémon Showdown (play.pokemonshowdown.com), o multiplicador de eficácia de tipo dos Pokémon ativos e de cada golpe do jogador contra o Pokémon adversário.
+Shows, during battles on Pokémon Showdown (play.pokemonshowdown.com), the type-effectiveness multipliers of the active Pokémon and of each of the player's moves against the opposing Pokémon.
 
-### Justificativa das permissões
-- **activeTab**: o popup pede para a aba da batalha aberta reler os Pokémon na tela quando o usuário clica em "refresh". Não acessa outras abas.
-- **storage**: guarda localmente um cache dos tipos de cada Pokémon (7 dias), o resumo exibido no popup e se o painel está aberto ou fechado. Nada sai do navegador.
-- **Host permission https://pokeapi.co/\***: busca os tipos e a velocidade base de cada Pokémon na PokéAPI, uma API pública. É a única chamada externa.
-- **Content script em https://play.pokemonshowdown.com/\***: lê o log da batalha e o menu de golpes para desenhar o painel. Só roda no site do Showdown.
+### Permission justifications
+- **activeTab**: the popup asks the open battle tab to re-read the Pokémon on screen when the user clicks "refresh". It does not access any other tab.
+- **storage**: stores locally a 7-day cache of each Pokémon's types, the summary shown in the popup, and whether the panel is open or closed. Nothing leaves the browser.
+- **Host permission https://pokeapi.co/\***: fetches each Pokémon's types and base Speed from PokéAPI, a public API. It is the only external request.
+- **Content script on https://play.pokemonshowdown.com/\***: reads the battle log and the move menu to draw the panel. It only runs on Showdown.
 
 ### Remote code
-Não. Todo o código vem no pacote; a PokéAPI devolve só dados (JSON).
+No. All code ships in the package; PokéAPI only returns data (JSON).
 
-### Coleta de dados
-Não coleta nenhum dado do usuário. Marque todas as caixas como "não" e confirme as três declarações (não vende dados, não usa para fins não relacionados, não usa para crédito).
+### Data usage
+Collects no user data. Leave every data type unchecked and confirm the three certifications (data is not sold, not used for unrelated purposes, not used for creditworthiness).
 
-### Política de privacidade
-Se o painel pedir uma URL, use a seção de permissões da página https://anabastos.me/pokemon-showdown-multiplier/ ou a seção "Privacy" do README.
-
-## Imagens
-- Ícone: icons/icon128.png
-- Screenshots 1280×800 (ou 640×400): mostre a batalha com o painel aberto. Os prints de docs/panel-*.png são verticais (1200×5848) e precisam ser recortados para esse tamanho.
+### Privacy policy
+If a URL is required, use https://anabastos.me/pokemon-showdown-multiplier/ (the permissions section explains what the extension does with data).

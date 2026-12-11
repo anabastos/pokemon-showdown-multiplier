@@ -1,16 +1,16 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Type Multiplier for Pokémon Showdown · extensão de matchup</title>
-  <meta name="description" content="Extensão de Chrome que mostra em tempo real o multiplicador de tipo dos dois Pokémon ativos e quanto cada golpe seu faz no Pokémon da frente, direto na batalha do Pokémon Showdown." />
+  <title>Type Multiplier for Pokémon Showdown · Chrome extension</title>
+  <meta name="description" content="Chrome extension that shows, live, the type multipliers of both active Pokémon and how much each of your moves does to the Pokémon in front of you, right inside a Pokémon Showdown battle." />
   <meta name="theme-color" content="#08090b" />
   <link rel="canonical" href="https://anabastos.me/pokemon-showdown-multiplier/" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Type Multiplier for Pokémon Showdown · extensão de matchup" />
-  <meta property="og:description" content="Mostra fraquezas e quanto cada golpe seu faz no Pokémon da frente, em tempo real na batalha do Pokémon Showdown." />
+  <meta property="og:title" content="Type Multiplier for Pokémon Showdown · Chrome extension" />
+  <meta property="og:description" content="Weaknesses, resists and how much each of your moves does to the Pokémon in front of you, live in your Pokémon Showdown battle." />
   <meta property="og:url" content="https://anabastos.me/pokemon-showdown-multiplier/" />
   <meta property="og:image" content="https://anabastos.me/pokemon-showdown-multiplier/panel-matchup.png" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -161,7 +161,7 @@
     <div class="wrap">
       <a class="brand" href="https://portellolabs.co/">Portello Labs</a>
       <nav>
-        <a href="https://portellolabs.co/projetos">projetos</a>
+        <a href="https://portellolabs.co/projetos">projects</a>
         <a href="https://github.com/anabastos/pokemon-showdown-multiplier" target="_blank" rel="noopener">github →</a>
       </nav>
     </div>
@@ -170,38 +170,38 @@
   <main class="wrap">
     <section class="hero">
       <div>
-        <div class="eyebrow">type multiplier for pokémon showdown · extensão chrome · grátis</div>
-        <h1>O multiplicador de tipo, <em>na hora da escolha</em>.</h1>
+        <div class="eyebrow">type multiplier for pokémon showdown · chrome extension · free</div>
+        <h1>Type multipliers, <em>right when you pick a move</em>.</h1>
         <p class="lead">
-          Mostra fraquezas, resistências e <b>quanto cada golpe seu faz</b> no Pokémon que está na frente —
-          em tempo real, dentro da batalha do Pokémon Showdown.
+          Weaknesses, resists and <b>how much each of your moves does</b> to the Pokémon in front of you —
+          live, inside your Pokémon Showdown battle.
         </p>
         <div class="cta-row">
-          <a class="btn primary" id="installBtn" href="#instalar">+ adicionar ao chrome</a>
-          <a class="btn" href="https://github.com/anabastos/pokemon-showdown-multiplier" target="_blank" rel="noopener">ver no github <span class="arrow">→</span></a>
+          <a class="btn primary" id="installBtn" href="#install">+ add to chrome</a>
+          <a class="btn" href="https://github.com/anabastos/pokemon-showdown-multiplier" target="_blank" rel="noopener">view on github <span class="arrow">→</span></a>
         </div>
-        <p class="tiny">versão 1.7.0 · Chrome, Edge, Brave e Opera · sem conta, sem analytics · projeto de fã, não oficial</p>
+        <p class="tiny">version 1.7.0 · Chrome, Edge, Brave and Opera · no account, no analytics · unofficial fan project</p>
       </div>
 
       <figure class="shot">
-        <img src="panel-matchup.png" alt="Painel da extensão mostrando Ninetales contra Garchomp: fraquezas, resistências, cada golpe com seu multiplicador e os golpes já revelados do oponente." width="760" height="900" loading="eager" />
-        <figcaption>painel na batalha · ninetales × garchomp</figcaption>
+        <img src="panel-matchup.png" alt="Extension panel showing Ninetales vs Garchomp: weaknesses, resists, every move with its multiplier and the moves the opponent has revealed." width="760" height="900" loading="eager" />
+        <figcaption>panel in battle · ninetales × garchomp</figcaption>
       </figure>
     </section>
 
-    <section id="instalar">
-      <h2>instalar <span id="installHint">3 passos</span></h2>
+    <section id="install">
+      <h2>install <span id="installHint">3 steps</span></h2>
       <p class="warn" id="storeNote">
-        Ainda não está publicada na <b>Chrome Web Store</b> — e o Chrome não deixa um site instalar extensão
-        sozinho (o <code>chrome.webstore.install()</code> foi removido em 2018). Enquanto isso, são 3 passos:
+        Not on the <b>Chrome Web Store</b> yet — and Chrome doesn't let a website install an extension on its
+        own (<code>chrome.webstore.install()</code> was removed in 2018). Until then, it takes 3 steps:
       </p>
 
       <div class="cta-row">
-        <a class="btn primary" href="https://github.com/anabastos/pokemon-showdown-multiplier/releases/latest/download/pokemon-showdown-multiplier.zip">baixar o .zip · v1.7.0</a>
+        <a class="btn primary" href="https://github.com/anabastos/pokemon-showdown-multiplier/releases/latest/download/pokemon-showdown-multiplier.zip">download the .zip · v1.7.0</a>
       </div>
       <p class="tiny">
-        Sem terminal: baixe, descompacte e vá direto ao passo 2. Prefere o script que já descompacta e abre
-        o <code>chrome://extensions</code>? Use as abas abaixo.
+        No terminal: download, unzip and jump to step 2. Prefer a script that unzips and opens
+        <code>chrome://extensions</code> for you? Use the tabs below.
       </p>
 
       <div class="tabs" role="tablist">
@@ -211,79 +211,79 @@
 
       <div class="cmd" data-os="unix">
         <code id="c-unix">curl -fsSL https://raw.githubusercontent.com/anabastos/pokemon-showdown-multiplier/main/install.sh | bash</code>
-        <button class="copy" data-copy="c-unix" type="button">copiar</button>
+        <button class="copy" data-copy="c-unix" type="button">copy</button>
       </div>
       <div class="cmd hide" data-os="win">
         <code id="c-win">irm https://raw.githubusercontent.com/anabastos/pokemon-showdown-multiplier/main/install.ps1 | iex</code>
-        <button class="copy" data-copy="c-win" type="button">copiar</button>
+        <button class="copy" data-copy="c-win" type="button">copy</button>
       </div>
 
       <ol class="steps">
-        <li>Rode o comando — ele baixa, descompacta e abre <code>chrome://extensions</code>.</li>
-        <li>Ligue o <b>modo do desenvolvedor</b> (canto superior direito).</li>
-        <li>Clique em <b>carregar sem compactação</b> e escolha a pasta que o script mostrou.</li>
+        <li>Run the command — it downloads, unzips and opens <code>chrome://extensions</code>.</li>
+        <li>Turn on <b>Developer mode</b> (top right).</li>
+        <li>Click <b>Load unpacked</b> and pick the folder the script printed.</li>
       </ol>
       <p class="tiny">
-        Já tinha a extensão instalada de uma versão anterior? Remova o card em <code>chrome://extensions</code>
-        antes de carregar a pasta nova — o Chrome guarda o caminho antigo. Depois é só abrir
+        Had an older version installed? Remove its card in <code>chrome://extensions</code> before loading
+        the new folder — Chrome keeps the old path. Then open
         <a href="https://play.pokemonshowdown.com" target="_blank" rel="noopener">play.pokemonshowdown.com</a>,
-        começar uma batalha e clicar no ícone da barra.
+        start a battle and click the toolbar icon.
       </p>
     </section>
 
     <section>
-      <h2>o que você vê na batalha <span>no painel da direita</span></h2>
+      <h2>what you see in battle <span>in the panel on the right</span></h2>
       <div class="grid">
         <div class="card">
           <span class="ico">💔</span>
-          <h3>fraquezas, resiste, imune</h3>
-          <p>×4 e ×2 destacados, ×½ e ×¼ nos resists, 0× no que não encosta — com as cores oficiais de cada tipo.</p>
+          <h3>weak, resist, immune</h3>
+          <p>×4 and ×2 highlighted, ×½ and ×¼ for resists, 0× for what can't touch it — each type in its usual color.</p>
         </div>
         <div class="card">
           <span class="ico">🎯</span>
-          <h3>seus golpes vs o alvo</h3>
-          <p>Cada golpe do menu de luta com tipo, poder e multiplicador contra o Pokémon da frente, ordenado por dano. O melhor ganha ★.</p>
+          <h3>your moves vs the target</h3>
+          <p>Every move in your Fight menu with its type, power and multiplier against the Pokémon in front, sorted by damage. The best one gets a ★.</p>
         </div>
         <div class="card">
           <span class="ico">🎬</span>
-          <h3>golpes revelados do oponente</h3>
-          <p>O que ele já mostrou no log e o que isso faria em você — só o oponente atual, não a batalha inteira.</p>
+          <h3>opponent's revealed moves</h3>
+          <p>What it has already shown in the log and what that would do to you — only the current opponent, not the whole battle.</p>
         </div>
         <div class="card">
           <span class="ico">🔄</span>
-          <h3>na hora de trocar</h3>
-          <p>Abriu o time? Uma lista mostra, por Pokémon, o que você dá e o que você leva contra o alvo.</p>
+          <h3>when you switch</h3>
+          <p>Opened the switch menu? A list shows, for each Pokémon, what you deal and what you take against the target.</p>
         </div>
         <div class="card">
           <span class="ico">⚡</span>
-          <h3>atualiza sozinho</h3>
-          <p>Troca de qualquer lado? O painel acompanha em até 3 segundos. E ele lembra se você fechou com ×.</p>
+          <h3>updates by itself</h3>
+          <p>A switch on either side? The panel follows within 3 seconds. And it remembers if you closed it with ×.</p>
         </div>
         <div class="card">
           <span class="ico">⛰️</span>
-          <h3>badge no golpe</h3>
-          <p>Passe o mouse num golpe: <code>⛰️ GROUND · 2× · 💥 super effective</code> cola no golpe enquanto você mira.</p>
+          <h3>move badge</h3>
+          <p>Hover a move: <code>⛰️ GROUND · 2× · 💥 super effective</code> sticks to it while you aim.</p>
         </div>
       </div>
     </section>
 
     <section class="perms">
-      <h2>permissões <span>e por que cada uma existe</span></h2>
+      <h2>permissions <span>and why each one is there</span></h2>
       <ul>
-        <li><code>activeTab</code> — só age quando você abre a extensão; nada de ler aba por aí.</li>
-        <li><code>storage</code> — guarda, só no seu navegador, se o painel está aberto e um cache dos tipos de cada Pokémon.</li>
-        <li><code>https://pokeapi.co</code> — busca tipos e velocidade base. É a única chamada externa.</li>
-        <li><code>play.pokemonshowdown.com</code> — o painel só roda na página de batalha do Showdown. A imagem do Pokémon no card é o sprite que o próprio Showdown já está mostrando; a extensão não baixa nem inclui arte oficial.</li>
+        <li><code>activeTab</code> — only acts when you open the extension; it doesn't read your other tabs.</li>
+        <li><code>storage</code> — keeps, only in your browser, whether the panel is open and a cache of each Pokémon's types.</li>
+        <li><code>https://pokeapi.co</code> — fetches types and base Speed. It's the only external request.</li>
+        <li><code>play.pokemonshowdown.com</code> — the panel only runs on Showdown's battle page. The Pokémon image on each card is the sprite Showdown is already showing; the extension doesn't download or bundle any official artwork.</li>
       </ul>
-      <p class="tiny">Sem conta, sem telemetria, sem servidor próprio. O código é aberto no GitHub.</p>
+      <p class="tiny">No account, no telemetry, no server of its own. The code is open on GitHub.</p>
     </section>
   </main>
 
   <footer class="site">
     <div class="wrap">
-      <span class="disclaimer">Projeto de fã, não oficial. Não afiliado à Nintendo, Game Freak, Creatures, The Pokémon Company ou ao Pokémon Showdown. Pokémon e os nomes dos Pokémon são marcas registradas de seus respectivos donos.</span>
-      <span>feito por Ana Luiza Portello Bastos · <a href="https://portellolabs.co/projetos">outros projetos</a></span>
-      <span><a href="https://github.com/anabastos/pokemon-showdown-multiplier" target="_blank" rel="noopener">código no github</a> · <a href="https://portellolabs.co/">portellolabs.co</a></span>
+      <span class="disclaimer">Unofficial fan project. Not affiliated with, endorsed or sponsored by Nintendo, Game Freak, Creatures, The Pokémon Company or Pokémon Showdown. Pokémon and Pokémon character names are trademarks of their respective owners.</span>
+      <span>made by Ana Luiza Portello Bastos · <a href="https://portellolabs.co/projetos">other projects</a></span>
+      <span><a href="https://github.com/anabastos/pokemon-showdown-multiplier" target="_blank" rel="noopener">code on github</a> · <a href="https://portellolabs.co/">portellolabs.co</a></span>
     </div>
   </footer>
 
@@ -301,10 +301,10 @@
         btn.href = STORE_URL;
         btn.target = '_blank';
         btn.rel = 'noopener';
-        btn.textContent = '+ adicionar ao chrome';
+        btn.textContent = '+ add to chrome';
         btn.classList.add('store');
         note.remove();
-        hint.textContent = '1 clique';
+        hint.textContent = '1 click';
       }
 
       // abas macOS/Linux ↔ Windows
@@ -330,16 +330,16 @@
           const text = target.textContent.trim();
           try {
             await navigator.clipboard.writeText(text);
-            copy.textContent = 'copiado ✓';
+            copy.textContent = 'copied ✓';
           } catch (err) {
             const range = document.createRange();
             range.selectNodeContents(target);
             const sel = window.getSelection();
             sel.removeAllRanges();
             sel.addRange(range);
-            copy.textContent = 'selecione e copie';
+            copy.textContent = 'select and copy';
           }
-          setTimeout(() => { copy.textContent = 'copiar'; }, 2200);
+          setTimeout(() => { copy.textContent = 'copy'; }, 2200);
         });
       });
     })();

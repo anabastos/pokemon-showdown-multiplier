@@ -2,7 +2,7 @@
   "name": "pokemon-showdown-multiplier",
   "version": "1.7.0",
   "private": true,
-  "description": "Multiplicador de tipo dos Pokémon ativos no Pokémon Showdown",
+  "description": "Live type multipliers in Pokémon Showdown battles",
   "scripts": {
     "test": "node --test test/*.test.js"
   }
