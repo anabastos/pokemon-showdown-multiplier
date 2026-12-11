@@ -1,7 +1,8 @@
 {
-  "name": "Pokemon Showdown Multiplier",
-  "version": "1.6.0",
-  "description": "Mostra o multiplicador de tipo dos Pokémon ativos e de cada golpe seu (golpe por golpe) contra o Pokémon que está na frente, na batalha do Pokémon Showdown.",
+  "name": "Type Multiplier for Pokémon Showdown",
+  "short_name": "Type Multiplier",
+  "version": "1.7.0",
+  "description": "Mostra o multiplicador de tipo dos Pokémon ativos e de cada golpe seu (golpe por golpe) contra o Pokémon que está na frente, na batalha do Pokémon Showdown. Projeto de fã, não oficial.",
   "manifest_version": 3,
   "permissions": [
     "activeTab",
@@ -15,7 +16,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Pokemon Multiplier",
+    "default_title": "Type Multiplier",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",

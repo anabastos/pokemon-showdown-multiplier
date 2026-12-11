@@ -1,4 +1,8 @@
-# Pokemon Showdown Multiplier
+# Type Multiplier for Pokémon Showdown
+
+> Unofficial fan project. Not affiliated with, endorsed by or sponsored by Nintendo, Game Freak, Creatures,
+> The Pokémon Company or Pokémon Showdown. Pokémon and Pokémon character names are trademarks of their
+> respective owners.
 
 A Chrome extension (MV3) that shows the **type matchup** of both active Pokémon in a
 [Pokémon Showdown](https://play.pokemonshowdown.com) battle — and, move by move, **how much each of your
@@ -87,6 +91,8 @@ The toolbar popup still works as a compact summary (`refresh` re-reads the battl
 - `lib/pokemon-name.js` normalizes names into Pokédex slugs (`Mr. Mime` → `mr-mime`, `Nidoran♀` →
   `nidoran-f`) and knows the forms where Showdown and PokéAPI disagree.
 - `background.js` fetches types from [PokéAPI](https://pokeapi.co) and caches each Pokémon for 7 days.
+- The Pokémon image on each card is the sprite Showdown is already showing in that battle; the extension
+  does not download or bundle any official artwork.
 - `lib/type-chart.js` holds the Gen 6+ effectiveness table and the matchup math.
 - `lib/move-table.js` is the move list generated from `play.pokemonshowdown.com/data/moves.js`
   (id → type, base power, category), used to type the moves a foe has revealed.

@@ -4,12 +4,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pokemon Showdown Multiplier · extensão de matchup</title>
+  <title>Type Multiplier for Pokémon Showdown · extensão de matchup</title>
   <meta name="description" content="Extensão de Chrome que mostra em tempo real o multiplicador de tipo dos dois Pokémon ativos e quanto cada golpe seu faz no Pokémon da frente, direto na batalha do Pokémon Showdown." />
   <meta name="theme-color" content="#08090b" />
   <link rel="canonical" href="https://anabastos.me/pokemon-showdown-multiplier/" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Pokemon Showdown Multiplier · extensão de matchup" />
+  <meta property="og:title" content="Type Multiplier for Pokémon Showdown · extensão de matchup" />
   <meta property="og:description" content="Mostra fraquezas e quanto cada golpe seu faz no Pokémon da frente, em tempo real na batalha do Pokémon Showdown." />
   <meta property="og:url" content="https://anabastos.me/pokemon-showdown-multiplier/" />
   <meta property="og:image" content="https://anabastos.me/pokemon-showdown-multiplier/panel-matchup.png" />
@@ -142,6 +142,7 @@
 
     footer.site { border-top: 1px solid var(--line); margin-top: 40px; padding: 26px 0 40px;
       color: var(--ink-3); font-size: 12.5px; }
+    footer.site .disclaimer { flex-basis: 100%; font-size: 12px; opacity: .7; }
     footer.site .wrap { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; }
 
     @media (max-width: 860px) {
@@ -169,7 +170,7 @@
   <main class="wrap">
     <section class="hero">
       <div>
-        <div class="eyebrow">extensão chrome · mv3 · grátis</div>
+        <div class="eyebrow">type multiplier for pokémon showdown · extensão chrome · grátis</div>
         <h1>O multiplicador de tipo, <em>na hora da escolha</em>.</h1>
         <p class="lead">
           Mostra fraquezas, resistências e <b>quanto cada golpe seu faz</b> no Pokémon que está na frente —
@@ -179,7 +180,7 @@
           <a class="btn primary" id="installBtn" href="#instalar">+ adicionar ao chrome</a>
           <a class="btn" href="https://github.com/anabastos/pokemon-showdown-multiplier" target="_blank" rel="noopener">ver no github <span class="arrow">→</span></a>
         </div>
-        <p class="tiny">versão 1.5.0 · Chrome, Edge, Brave e Opera · sem conta, sem analytics</p>
+        <p class="tiny">versão 1.7.0 · Chrome, Edge, Brave e Opera · sem conta, sem analytics · projeto de fã, não oficial</p>
       </div>
 
       <figure class="shot">
@@ -196,7 +197,7 @@
       </p>
 
       <div class="cta-row">
-        <a class="btn primary" href="https://github.com/anabastos/pokemon-showdown-multiplier/releases/latest/download/pokemon-showdown-multiplier.zip">baixar o .zip · v1.5.0</a>
+        <a class="btn primary" href="https://github.com/anabastos/pokemon-showdown-multiplier/releases/latest/download/pokemon-showdown-multiplier.zip">baixar o .zip · v1.7.0</a>
       </div>
       <p class="tiny">
         Sem terminal: baixe, descompacte e vá direto ao passo 2. Prefere o script que já descompacta e abre
@@ -270,8 +271,9 @@
       <h2>permissões <span>e por que cada uma existe</span></h2>
       <ul>
         <li><code>activeTab</code> — só age quando você abre a extensão; nada de ler aba por aí.</li>
-        <li><code>storage</code> — guarda se o painel está aberto e suas preferências.</li>
-        <li><code>https://pokeapi.co</code> — busca tipos e golpes. É a única chamada externa.</li>
+        <li><code>storage</code> — guarda, só no seu navegador, se o painel está aberto e um cache dos tipos de cada Pokémon.</li>
+        <li><code>https://pokeapi.co</code> — busca tipos e velocidade base. É a única chamada externa.</li>
+        <li><code>play.pokemonshowdown.com</code> — o painel só roda na página de batalha do Showdown. A imagem do Pokémon no card é o sprite que o próprio Showdown já está mostrando; a extensão não baixa nem inclui arte oficial.</li>
       </ul>
       <p class="tiny">Sem conta, sem telemetria, sem servidor próprio. O código é aberto no GitHub.</p>
     </section>
@@ -279,6 +281,7 @@
 
   <footer class="site">
     <div class="wrap">
+      <span class="disclaimer">Projeto de fã, não oficial. Não afiliado à Nintendo, Game Freak, Creatures, The Pokémon Company ou ao Pokémon Showdown. Pokémon e os nomes dos Pokémon são marcas registradas de seus respectivos donos.</span>
       <span>feito por Ana Luiza Portello Bastos · <a href="https://portellolabs.co/projetos">outros projetos</a></span>
       <span><a href="https://github.com/anabastos/pokemon-showdown-multiplier" target="_blank" rel="noopener">código no github</a> · <a href="https://portellolabs.co/">portellolabs.co</a></span>
     </div>

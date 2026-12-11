@@ -51,12 +51,6 @@ function card(owner, data, other) {
   }
 
   var poke = el('div', 'poke');
-  if (data.sprite) {
-    var img = document.createElement('img');
-    img.src = data.sprite;
-    img.alt = data.name;
-    poke.appendChild(img);
-  }
   poke.appendChild(el('div', 'name', data.name));
   if (data.approximate) {
     poke.appendChild(el('div', 'who', 'form not found — showing the base'));
