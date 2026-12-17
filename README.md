@@ -53,6 +53,8 @@ mostra e as permissões explicadas.
 
 ## Install
 
+**Chrome Web Store** (recommended, 1 click): https://chromewebstore.google.com/detail/type-multiplier-for-pok%C3%A9m/mkooipgnokenambjnaifmgkinnnakoei
+
 **Script** (macOS/Linux):
 
 ```bash

@@ -34,7 +34,9 @@ English
 - Small promo tile (440×280): store/promo-small-440x280.png
 
 ## Additional fields
-- Official URL: anabastos.me (verified in Search Console)
+- Official URL: https://anabastos.me/pokemon-showdown-multiplier/ (the website link shown under the
+  title; `anabastos.me` alone points at the personal site — only the domain needs to be verified in
+  Search Console, so the path is fine)
 - Homepage URL: https://anabastos.me/pokemon-showdown-multiplier/
 - Support URL: https://github.com/anabastos/pokemon-showdown-multiplier/issues
 - Mature content: No

@@ -124,6 +124,13 @@
     .cmd .copy:hover { border-color: var(--brand); color: var(--brand); }
     .hide { display: none !important; }
 
+    details.manual { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 14px; }
+    details.manual summary { cursor: pointer; font-family: var(--mono); font-size: 11.5px;
+      letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+    details.manual summary:hover { color: var(--brand); }
+    details.manual[open] summary { margin-bottom: 14px; color: var(--brand); }
+    details.manual > .cta-row { margin-bottom: 4px; }
+
     ol.steps { margin: 6px 0 0; padding-left: 20px; color: var(--ink-2); font-size: 14.5px; }
     ol.steps li { margin-bottom: 8px; }
     ol.steps b { color: var(--ink); }
@@ -177,7 +184,7 @@
           live, inside your Pokémon Showdown battle.
         </p>
         <div class="cta-row">
-          <a class="btn primary" id="installBtn" href="#install">+ add to chrome</a>
+          <a class="btn primary js-store" id="installBtn" href="#install">+ add to chrome</a>
           <a class="btn" href="https://github.com/anabastos/pokemon-showdown-multiplier" target="_blank" rel="noopener">view on github <span class="arrow">→</span></a>
         </div>
         <p class="tiny">version 1.7.0 · Chrome, Edge, Brave and Opera · no account, no analytics · unofficial fan project</p>
@@ -190,45 +197,56 @@
     </section>
 
     <section id="install">
-      <h2>install <span id="installHint">3 steps</span></h2>
-      <p class="warn" id="storeNote">
-        Not on the <b>Chrome Web Store</b> yet — and Chrome doesn't let a website install an extension on its
-        own (<code>chrome.webstore.install()</code> was removed in 2018). Until then, it takes 3 steps:
+      <h2>install <span>1 click · chrome web store</span></h2>
+      <p class="lead" style="max-width: 60ch; margin-bottom: 16px;">
+        Published on the <b>Chrome Web Store</b>. One click installs it in Chrome, Edge, Brave or Opera —
+        and updates arrive on their own.
       </p>
 
       <div class="cta-row">
-        <a class="btn primary" href="https://github.com/anabastos/pokemon-showdown-multiplier/releases/latest/download/pokemon-showdown-multiplier.zip">download the .zip · v1.7.0</a>
+        <a class="btn primary js-store" href="#install">install from the chrome web store <span class="arrow">→</span></a>
+        <a class="btn" href="https://chromewebstore.google.com/detail/type-multiplier-for-pok%C3%A9m/mkooipgnokenambjnaifmgkinnnakoei" target="_blank" rel="noopener">read the listing</a>
       </div>
       <p class="tiny">
-        No terminal: download, unzip and jump to step 2. Prefer a script that unzips and opens
-        <code>chrome://extensions</code> for you? Use the tabs below.
+        Then open <a href="https://play.pokemonshowdown.com" target="_blank" rel="noopener">play.pokemonshowdown.com</a>,
+        start a battle and the panel shows up on the right by itself.
       </p>
 
-      <div class="tabs" role="tablist">
-        <button class="tab on" data-os="unix" role="tab" aria-selected="true">macOS / Linux</button>
-        <button class="tab" data-os="win" role="tab" aria-selected="false">Windows</button>
-      </div>
+      <details class="manual">
+        <summary>install manually · zip or script</summary>
 
-      <div class="cmd" data-os="unix">
-        <code id="c-unix">curl -fsSL https://raw.githubusercontent.com/anabastos/pokemon-showdown-multiplier/main/install.sh | bash</code>
-        <button class="copy" data-copy="c-unix" type="button">copy</button>
-      </div>
-      <div class="cmd hide" data-os="win">
-        <code id="c-win">irm https://raw.githubusercontent.com/anabastos/pokemon-showdown-multiplier/main/install.ps1 | iex</code>
-        <button class="copy" data-copy="c-win" type="button">copy</button>
-      </div>
+        <div class="cta-row">
+          <a class="btn" href="https://github.com/anabastos/pokemon-showdown-multiplier/releases/latest/download/pokemon-showdown-multiplier.zip">download the .zip · v1.7.0</a>
+        </div>
+        <p class="tiny">
+          No terminal: download, unzip and jump to step 2. Prefer a script that unzips and opens
+          <code>chrome://extensions</code> for you? Use the tabs below.
+        </p>
 
-      <ol class="steps">
-        <li>Run the command — it downloads, unzips and opens <code>chrome://extensions</code>.</li>
-        <li>Turn on <b>Developer mode</b> (top right).</li>
-        <li>Click <b>Load unpacked</b> and pick the folder the script printed.</li>
-      </ol>
-      <p class="tiny">
-        Had an older version installed? Remove its card in <code>chrome://extensions</code> before loading
-        the new folder — Chrome keeps the old path. Then open
-        <a href="https://play.pokemonshowdown.com" target="_blank" rel="noopener">play.pokemonshowdown.com</a>,
-        start a battle and click the toolbar icon.
-      </p>
+        <div class="tabs" role="tablist">
+          <button class="tab on" data-os="unix" role="tab" aria-selected="true">macOS / Linux</button>
+          <button class="tab" data-os="win" role="tab" aria-selected="false">Windows</button>
+        </div>
+
+        <div class="cmd" data-os="unix">
+          <code id="c-unix">curl -fsSL https://raw.githubusercontent.com/anabastos/pokemon-showdown-multiplier/main/install.sh | bash</code>
+          <button class="copy" data-copy="c-unix" type="button">copy</button>
+        </div>
+        <div class="cmd hide" data-os="win">
+          <code id="c-win">irm https://raw.githubusercontent.com/anabastos/pokemon-showdown-multiplier/main/install.ps1 | iex</code>
+          <button class="copy" data-copy="c-win" type="button">copy</button>
+        </div>
+
+        <ol class="steps">
+          <li>Run the command — it downloads, unzips and opens <code>chrome://extensions</code>.</li>
+          <li>Turn on <b>Developer mode</b> (top right).</li>
+          <li>Click <b>Load unpacked</b> and pick the folder the script printed.</li>
+        </ol>
+        <p class="tiny">
+          Already installed the store version? Don't load the unpacked copy on top of it — remove it in
+          <code>chrome://extensions</code> first, otherwise Chrome shows two copies of the panel.
+        </p>
+      </details>
     </section>
 
     <section>
@@ -288,24 +306,16 @@
   </footer>
 
   <script>
-    // Quando a extensão for publicada, cole a URL da Chrome Web Store aqui:
-    // o botão vira um link direto e o aviso amarelo desaparece.
-    const STORE_URL = '';
+    // URL da listagem na Chrome Web Store — todos os botões `.js-store` apontam para cá.
+    const STORE_URL = 'https://chromewebstore.google.com/detail/type-multiplier-for-pok%C3%A9m/mkooipgnokenambjnaifmgkinnnakoei';
 
     (function () {
-      const btn = document.getElementById('installBtn');
-      const note = document.getElementById('storeNote');
-      const hint = document.getElementById('installHint');
-
-      if (STORE_URL) {
-        btn.href = STORE_URL;
-        btn.target = '_blank';
-        btn.rel = 'noopener';
-        btn.textContent = '+ add to chrome';
-        btn.classList.add('store');
-        note.remove();
-        hint.textContent = '1 click';
-      }
+      document.querySelectorAll('a.js-store').forEach((a) => {
+        if (!STORE_URL) return;
+        a.href = STORE_URL;
+        a.target = '_blank';
+        a.rel = 'noopener';
+      });
 
       // abas macOS/Linux ↔ Windows
       document.querySelectorAll('.tab[data-os]').forEach((tab) => {
