@@ -1,7 +1,7 @@
 {
   "name": "Type Multiplier for Pokémon Showdown",
   "short_name": "Type Multiplier",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Live type multipliers for both active Pokémon and each of your moves against the foe in Pokémon Showdown. Unofficial fan project.",
   "manifest_version": 3,
   "permissions": [

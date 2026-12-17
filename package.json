@@ -1,6 +1,6 @@
 {
   "name": "pokemon-showdown-multiplier",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "private": true,
   "description": "Live type multipliers in Pokémon Showdown battles",
   "scripts": {

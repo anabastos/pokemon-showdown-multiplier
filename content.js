@@ -10,6 +10,7 @@ var statusEl = null;
 var trainerBody = null;
 var opponentBody = null;
 var matchupEl = null;
+var speedEl = null;
 var movesEl = null;
 var teamEl = null;
 var teamCache = {};
@@ -267,7 +268,7 @@ function styleOnce() {
   var style = document.createElement('style');
   style.id = 'psm-style';
   style.textContent = [
-    '#psm-panel{position:fixed;top:60px;right:12px;width:298px;z-index:2147483001;',
+    '#psm-panel{position:fixed;top:60px;right:12px;width:620px;max-width:calc(100vw - 24px);z-index:2147483001;',
     'font:12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;color:#e9e7f0;',
     'background:linear-gradient(180deg,#15151f 0%,#0e0e15 55%,#0b0b12 100%);',
     'border:1px solid rgba(255,255,255,.08);border-radius:18px;',
@@ -311,7 +312,15 @@ function styleOnce() {
     '.psm-speed{font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:5px;line-height:1.5;',
     'background:rgba(255,255,255,.07);color:#cfcbe0;font-variant-numeric:tabular-nums}',
     '.psm-speedline{display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:10px;',
-    'background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.05);margin-top:2px}',
+    'background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.05);margin-top:0}',
+    '#psm-speed{padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.07)}',
+    '#psm-speed.psm-hidden{display:none}',
+    '#psm-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}',
+    '.psm-col{min-width:0}',
+    '.psm-col+.psm-col{border-left:1px solid rgba(255,255,255,.07)}',
+    '.psm-col--me .psm-who{color:#95ff77}',
+    '.psm-col--foe .psm-who{color:#ff5c8a}',
+    '#psm-matchup.psm-hidden{display:none}',
     '.psm-speedline .psm-slabel{font-size:8.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;',
     'color:#7d7795;flex:0 0 auto}',
     '.psm-speedline .psm-svals{display:flex;align-items:center;gap:6px;margin-left:auto;',
@@ -407,7 +416,9 @@ function styleOnce() {
     '#psm-badge.psm-bad .psm-bmult{background:#ff4d80;color:#1c040c}',
     '#psm-badge.psm-immune{border-color:rgba(169,164,189,.5)}',
     '#psm-badge.psm-immune .psm-bmult{background:#a9a4bd;color:#141320}',
-    '#psm-badge.psm-hidden{display:none}'
+    '#psm-badge.psm-hidden{display:none}',
+    '@media (max-width:680px){#psm-cols{grid-template-columns:1fr}',
+    '.psm-col+.psm-col{border-left:0;border-top:1px solid rgba(255,255,255,.09)}}'
   ].join('');
   document.head.appendChild(style);
 }
@@ -628,18 +639,37 @@ function buildPanel() {
   movesEl.id = 'psm-moves';
   movesEl.className = 'psm-hidden';
 
+  speedEl = document.createElement('div');
+  speedEl.id = 'psm-speed';
+  speedEl.className = 'psm-hidden';
+
   matchupEl = document.createElement('div');
   matchupEl.id = 'psm-matchup';
   statusEl = document.createElement('div');
   statusEl.id = 'psm-status';
   statusEl.textContent = 'waiting for the battle…';
 
+  // duas colunas: você à esquerda (card, seus golpes, trocas), oponente à direita
+  var cols = document.createElement('div');
+  cols.id = 'psm-cols';
+
+  var meCol = document.createElement('div');
+  meCol.className = 'psm-col psm-col--me';
+  meCol.appendChild(trainerBody);
+  meCol.appendChild(movesEl);
+  meCol.appendChild(teamEl);
+
+  var foeCol = document.createElement('div');
+  foeCol.className = 'psm-col psm-col--foe';
+  foeCol.appendChild(opponentBody);
+
+  cols.appendChild(meCol);
+  cols.appendChild(foeCol);
+
   panel.appendChild(head);
-  panel.appendChild(trainerBody);
-  panel.appendChild(movesEl);
-  panel.appendChild(opponentBody);
+  panel.appendChild(speedEl);
+  panel.appendChild(cols);
   panel.appendChild(matchupEl);
-  panel.appendChild(teamEl);
   panel.appendChild(statusEl);
   document.body.appendChild(panel);
 
@@ -978,14 +1008,28 @@ function speedBlock(me, foe) {
   return wrap;
 }
 
+/** Faixa do topo: quem é mais rápido (Speed base dos dois, com a diferença). */
+function renderSpeed() {
+  if (!speedEl) return;
+  speedEl.textContent = '';
+  var me = data.trainer;
+  var foe = data.opponent;
+  if (!me || !me.ok || !foe || !foe.ok) {
+    speedEl.classList.add('psm-hidden');
+    return;
+  }
+  speedEl.classList.remove('psm-hidden');
+  speedEl.appendChild(speedBlock(me, foe));
+}
+
 function renderMatchup() {
   var me = data.trainer;
   var foe = data.opponent;
   matchupEl.textContent = '';
-  if (!me || !me.ok || !foe || !foe.ok) return;
-
-  // quem bate primeiro: Speed base dos dois, com a diferença
-  matchupEl.appendChild(speedBlock(me, foe));
+  if (!me || !me.ok || !foe || !foe.ok) {
+    matchupEl.classList.add('psm-hidden');
+    return;
+  }
 
   // com os golpes na mão (bloco acima) o "por tipo" vira redundante: só cai nele sem moves
   if (!myMoves.length) {
@@ -993,6 +1037,7 @@ function renderMatchup() {
   }
 
   matchupEl.appendChild(section('taking', PokeTypes.offenseProfile(foe.types, me.types)));
+  matchupEl.classList.toggle('psm-hidden', !matchupEl.childNodes.length);
 }
 
 /** Bloco "seus golpes contra o que está na frente" — só existe quando o menu foi lido. */
@@ -1014,6 +1059,7 @@ function renderMoves() {
 
 function render() {
   if (!panel) return;
+  renderSpeed();
   renderCard(trainerBody, 'trainer', data.trainer);
   renderMoves();
   renderCard(opponentBody, 'opponent', data.opponent);
