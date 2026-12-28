@@ -98,6 +98,9 @@
     .shot img { display: block; width: 100%; height: 560px; object-fit: cover; object-position: top center; }
     .shot figcaption { font-family: var(--mono); font-size: 11px; color: var(--ink-3);
       padding: 10px 14px; border-top: 1px solid var(--line); }
+    .shot.wide { max-height: none; margin-bottom: 16px; }
+    .shot.wide img { height: auto; aspect-ratio: 16 / 10; object-position: top left; }
+    @media (max-width: 860px) { .shot.wide { order: 0; } }
 
     section { padding: 30px 0 10px; border-top: 1px solid var(--line); }
     section[id] { scroll-margin-top: 74px; }
@@ -251,6 +254,10 @@
 
     <section>
       <h2>what you see in battle <span>in the panel on the right</span></h2>
+      <figure class="shot wide">
+        <img src="battle.webp" alt="The extension panel floating over a real Pokémon Showdown replay: Arceus against Cloyster, with weaknesses, resists and the opponent's revealed moves." width="1600" height="1000" loading="lazy" />
+        <figcaption>panel over a real replay · arceus × cloyster</figcaption>
+      </figure>
       <div class="grid">
         <div class="card">
           <span class="ico">💔</span>

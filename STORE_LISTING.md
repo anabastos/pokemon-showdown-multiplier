@@ -30,7 +30,8 @@ English
 
 ## Graphic assets
 - Store icon: icons/icon128.png
-- Screenshots (1280×800, no alpha): store/screenshot-1-matchup.png, store/screenshot-2-switch.png
+- Screenshots (1280×800, no alpha): store/screenshot-1-matchup.png, store/screenshot-2-switch.png,
+  store/screenshot-3-intbattle.png (panel floating over a real replay — optional 3rd slot)
 - Small promo tile (440×280): store/promo-small-440x280.png
 
 ## Additional fields

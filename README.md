@@ -19,6 +19,7 @@ mostra e as permissões explicadas.
 
 <p align="center">
   <img src="docs/panel-matchup.png" alt="Panel showing Ninetales vs Garchomp: weaknesses, resists, every move rated and the revealed moves of the opponent" width="380" />
+  <img src="docs/battle.webp" alt="Panel floating over a real Showdown replay: Arceus vs Cloyster" width="640" />
 </p>
 
 ## What you get
